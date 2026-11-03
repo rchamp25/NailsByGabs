@@ -215,12 +215,13 @@ web3 = 30
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
 # Cloudflare Turnstile on sign-up, password sign-in, password reset and
 # verification resends (owner decision 2026-10-28). Production enables it in the
-# dashboard with the real secret. Locally it is OFF by default: Norton's HTTPS
-# interception on this machine makes the auth container reject Cloudflare's
-# certificate (x509: unknown authority). Set enabled = true to test it; the
-# secret is Cloudflare's always-pass TEST secret from git-ignored supabase/.env.
+# dashboard with the real secret. Locally it is ON too (owner decision 2026-11-03),
+# using Cloudflare's always-pass TEST secret from git-ignored supabase/.env and the
+# TEST site key in .env.local. Logins fail locally if that site key is missing, or
+# if antivirus intercepts HTTPS so the auth container rejects Cloudflare's
+# certificate (x509: unknown authority); see AGENTS.md section 2.6.
 [auth.captcha]
-enabled = false
+enabled = true
 provider = "turnstile"
 secret = "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
 
@@ -405,8 +406,11 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# Off locally (owner decision 2026-11-03): it only powers Studio's log views, uses
+# about 550 MB, and its log shipper needs Docker's unprotected port 2375. Production
+# is unaffected. Leave Docker's "Expose daemon without TLS" setting off.
 [analytics]
-enabled = true
+enabled = false
 port = 54327
 # Configure one of the supported backends: `postgres`, `bigquery`.
 backend = "postgres"

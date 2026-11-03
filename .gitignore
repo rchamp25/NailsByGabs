@@ -41,3 +41,12 @@ next-env.d.ts
 
 # Full-size photo originals (web copies live in public/ as WebP; see scripts/optimize-images.mjs)
 /image-originals/
+
+# Personal Claude Code permissions, which can contain commands and paths
+.claude/settings.local.json
+
+# Exported session transcripts and other scratch text files at the repo root
+/*.txt
+
+# Private notes: open security concerns and production details. Never commit these.
+*.private.md

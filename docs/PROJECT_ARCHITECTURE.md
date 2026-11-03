@@ -470,6 +470,8 @@ The production photo import is `supabase/data/portfolio_photos_2026-10-27.sql`. 
 
 Built because the owner wanted business visibility without Google Analytics or spreadsheets.
 
+**This subsystem covers bookings only.** Site visitors are a separate system: Vercel Web Analytics (added 2026-11-03), rendered as `<Analytics />` in `src/app/layout.tsx` and skipped for the signed-in owner. Its data lives only in the Vercel dashboard, not on `/analytics` or in Supabase. It is anonymous and aggregated (pages, referrers, country, OS, browser, device), with no cookies and a visitor hash that resets daily. It must be enabled in the Vercel dashboard, and it sends nothing in local development. Any Content-Security-Policy must allow its `/_vercel/insights/*` script and endpoints.
+
 ### Owner requirements → implementation mapping
 
 | Requirement | Implementation |
@@ -576,7 +578,7 @@ Custom domain required updating `NEXT_PUBLIC_SITE_URL`, Supabase redirect URLs, 
 - `server-only` on privileged modules (`lib/supabase/admin.ts`, `lib/auth.ts`, `lib/clients.ts`, …).
 - Every owner page and Server Action checks `profile.role === "owner"` itself; middleware does not guard routes.
 - Cron endpoint requires `Authorization: Bearer <CRON_SECRET>`.
-- Google OAuth callback requires an owner session, and `state` must equal the owner's user ID.
+- Google OAuth callback requires an owner session.
 - The service role key is never exposed to the browser.
 - No personal contact data in source: the owner phone comes from `NEXT_PUBLIC_OWNER_PHONE`, and all `.env*` files are git-ignored.
 
@@ -587,23 +589,19 @@ Custom domain required updating `NEXT_PUBLIC_SITE_URL`, Supabase redirect URLs, 
 - It refuses non-local targets, creates and deletes its own fixtures, and only writes back current values to real rows.
 - It also fails if the API exposes a table or function it hasn't reviewed.
 
-Owner decisions on the remaining items are tracked in `AGENTS.md` §2.8: a booking cap of 3, sign-up-only CAPTCHA, length limits, an 8-character password with a special character, and headers later.
+Completed work is summarized in `AGENTS.md` §2.8. Open items and owner decisions are tracked privately, outside this public repo.
 
-### Open security gaps (review of 2026-10-24)
+### Security work completed
 
-The review found these gaps; they are **not yet fixed**. Track fixes in `AGENTS.md`.
+A review on 2026-10-24 produced a security backlog. Fixed so far:
 
-| # | Severity | Issue | Recommended fix |
-|---|----------|-------|-----------------|
-| S1 | ~~Critical~~ **Fixed 2026-10-28** | `npm audit` reported 5 advisories (1 critical, 4 high): `next` 15.5.19 (Server Actions DoS), `sharp` (libvips/libheif), `postcss`, `nanoid`, `source-map-js` | `npm audit fix` brought `next` to 15.5.28; `overrides.next.postcss` ^8.5.32 replaces Next's pinned PostCSS; audit now reports 0 |
-| S2 | High → **Fixed 2026-10-28** | **HTML injection in booking emails.** Escaping was added 2026-10-24; length limits (notes 500, names 60) were added in migration 019 | Done |
-| S3 | Medium | **No security headers.** `next.config.ts` sets no CSP, HSTS, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy`, or `Permissions-Policy` | Add `headers()` in `next.config.ts` |
-| S4 | Medium | **Google OAuth `state` is the owner's user ID**, which is predictable rather than a per-request nonce. A login-CSRF could link an attacker's Google account and sync client names to it | Random nonce stored in an httpOnly cookie and compared on callback |
-| S5 | Medium → **fixed in code 2026-10-28** | **Weak auth policy and no bot protection.** New passwords need 8+ characters and a special character (existing ones grandfathered). Turnstile CAPTCHA is built for sign-up, sign-in, and reset | Production: dashboard min password length 8; Turnstile rollout (site key, then redeploy, then enable CAPTCHA) |
-| S6 | ~~Low~~ **Fixed 2026-10-28** | Owner client actions took the email from the form | `resolveClientAccount()` looks the email up by `clientId` via the service role |
-| S7 | Low | **Raw error messages reach the UI.** Server Actions return Supabase `error.message` directly to the client | Map to friendly messages and log details server-side |
-| S8 | Low | **Non-constant-time cron secret comparison** | Use `crypto.timingSafeEqual` |
-| S9 | Low | **Google refresh token stored in plaintext** in `owner_integrations` (RLS owner-only) | Supabase Vault or app-level encryption |
+| Issue | Fix |
+|-------|-----|
+| `npm audit` reported 5 advisories (1 critical, 4 high), including a `next` Server Actions DoS | `next` raised to 15.5.28, and `overrides.next.postcss` replaces Next's pinned PostCSS. Runtime audit reports 0 |
+| HTML injection in booking emails | User values are escaped, and migration 019 adds length limits (notes 500, names 60) |
+| Weak password rules and no bot protection | New passwords need 8+ characters and a special character, and Cloudflare Turnstile guards sign-up, sign-in, and reset |
+| Owner client actions took the email from the form | `resolveClientAccount()` looks the email up by `clientId` via the service role |
+| Over-broad client reads and profile updates | Migrations 013 and 017; see [Section 17.14](#1714-over-broad-client-read-access) |
 
 ---
 
@@ -611,7 +609,7 @@ The review found these gaps; they are **not yet fixed**. Track fixes in `AGENTS.
 
 ### Operational checklist
 
-1. Keep production migrations synchronized manually. Migrations 001–018 are applied in production (019 pending); 014–016 and `supabase/data/portfolio_photos_2026-10-27.sql` were confirmed 2026-10-27, and 017 and 018 on 2026-10-28. For a fresh environment, run migrations in order, then the photo export after 016. After 013, check the `pg_policies` query at the end of that file: any leftover `using (true)` read policy created in the dashboard undoes the restriction
+1. Keep production migrations synchronized manually. For a fresh environment, run migrations in order, then the photo export after 016. After 013, check the `pg_policies` query at the end of that file: any leftover `using (true)` read policy created in the dashboard undoes the restriction
 2. Set real `owner_email` in `app_config`
 3. Configure Vercel env vars (see `.env.example`)
 4. Connect Google Calendar from owner account on `/book`
@@ -632,7 +630,7 @@ There is no automated test suite. Verify changes with `npm run lint` (ESLint CLI
 
 `npm run build` requires `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Placeholder values are enough, because every page renders per request.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, a placeholder-env build, and `npm audit` on pushes to `main` and on PRs. The audit step is non-blocking until S1 is fixed.
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, a placeholder-env build, and `npm audit` on pushes to `main` and on PRs. The audit step is non-blocking.
 
 ---
 
@@ -870,7 +868,7 @@ Discussed in conversation as next steps **without payment**:
 5. ~~Client cancellation confirmation email~~ — **shipped**
 6. Owner settings UI for notification email and revenue default
 7. ~~Wire staged portfolio photos into registry and production metadata~~ — **shipped 2026-10-27**
-8. Close the security gaps in [Section 15](#15-security-model) (S1–S9)
+8. Continue security hardening (tracked privately)
 9. ~~Portfolio image optimization pipeline~~: **done 2026-10-27**
 10. Loyalty membership and client-visible progress (rules still require owner answers; see `AGENTS.md`)
 11. ~~Apply the supplied logo to browser icons and social share cards~~ — **shipped 2026-10-27**; desktop navigation intentionally remains text

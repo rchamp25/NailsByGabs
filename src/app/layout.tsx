@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Creepster, DM_Sans } from "next/font/google";
 
@@ -95,6 +96,9 @@ export default async function RootLayout({
             <MobileBottomNav isOwner={isOwner} showLoyalty={showLoyalty} />
           </main>
         </div>
+        {/* Visitor stats (Vercel dashboard). Not for the owner, so Gabs's own
+            visits don't inflate the counts. */}
+        {!isOwner && <Analytics />}
       </body>
     </html>
   );
