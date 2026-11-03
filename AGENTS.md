@@ -136,11 +136,11 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, build, and a non-blocking 
 | Image pipeline | **Originals live in git-ignored `image-originals/`**: `portfolio/` (81), `about/`, `branding/`, `loyalty/` (punch card PNG → `public/loyalty/LoyaltyPunchCard.webp`, q90), `photoshoot/` (unused Gabby Nails shoot), `retired/` (old headshot), and `review/` (tag review sheets for the owner). Web copies use the Sharp optimizer (EXIF-rotate, long edge 2000px, q80 WebP, metadata stripped). Gallery originals fell from 238 MB to 9.4 MB; the new About photo fell from 2.9 MB to 62 KB. The OG logo stays an optimized palette PNG because Next `ImageResponse` rejected an embedded WebP data URI |
 | Home-page extras | `components/social-links.tsx` (Instagram/TikTok icon links, passed to `SiteHeader` through its `actions` prop) and `components/book-cta-bar.tsx` (sticky Book button; read its comment before moving it) |
 | Email colors | Booking emails in `lib/notifications.ts` use `THEME_CATALOG[n].email` from `lib/themes.ts` for the active theme. **When you change theme colors in `globals.css`, update the matching `email` palette.** Supabase auth templates in `supabase/email-templates/` are static HTML pasted into the Supabase dashboard and still use the old red (`#c62828`) |
-| Owner authorization | `lib/auth.ts`: `requireOwner(redirectTo)` for pages and routes (redirects), `getOwnerSession()` for Server Actions (returns null). `getSessionProfile()` is cached per request with React `cache()` |
+| Owner authorization | `lib/auth.ts`: `requireOwner(redirectTo)` for pages and routes (redirects), `getOwnerSession()` for Server Actions (returns null). `getSessionProfile()` is cached per request with React `cache()`  Auth emails link to **`/auth/confirm`** (token hash + `verifyOtp`, works in any browser); keep the templates in `supabase/email-templates/` and the Supabase dashboard in sync. Owner client tools (`app/clients/actions.ts`) use the service role (CAPTCHA-exempt) and look up the client's email server-side |
 | Cuticle oil page | `/cuticle-oil` (public). Data from `getCuticleOilPage()` in `src/lib/cuticle-oil.ts`: table `cuticle_oil_scents` (name, `sold_out`, `sort_order`), plus `app_config.cuticle_oil_price` (one price for the only size, `CUTICLE_OIL_SIZE` = "30 ml bottle"; seeded `$12`) and `app_config.cuticle_oil_order_url` (Google Form link; empty → "Ordering opens soon"). Falls back to a "coming soon" state when migration 017 is missing. The owner edits **in place on the page** (`components/cuticle-oil/cuticle-oil-editor.tsx`, actions in `app/cuticle-oil/actions.ts`). Visitors get `cuticle-oil-menu.tsx`. Limits and the https-only link check are in `src/lib/cuticle-oil-limits.ts` (client-safe) and mirror the DB checks |
 | Loyalty | `profiles.loyalty_member` / `loyalty_member_since` (migration 017). `canSeeLoyalty(profile)` in `lib/auth.ts` (member or owner) gates the nav tab and `/loyalty` (others redirect to `/`). Gabs toggles membership on `/clients` (`setLoyaltyMembership` → `set_loyalty_member()` RPC). The first time a client is added, they get `notifyClientOfLoyaltyMembership()`; removal sends nothing. `/loyalty` shows Gabs's punch card image (`public/loyalty/LoyaltyPunchCard.webp`) under the intro, then the fixed perks (`PERKS`: punch card with every 9th punch 15% off; 20% off for the 20th birthday via Instagram DM coupon; members-only booking times). **Members-only slots** (`appointment_slots.members_only`, migration 018): only members can book until 24h before the start, then anyone can. Non-members see them locked. The rule lives in `src/lib/members-only.ts` for the UI and in `book_appointment_slot` for enforcement |
 | Copy/content | `src/lib/data.ts` (About bio, location, socials) and `src/lib/site-metadata.ts` (site name, tagline, description, OG). Services/prices come **from the DB** (`service_categories`, `service_items`) and are owner-editable on `/services` |
-| Brand assets | Raw logo source: git-ignored `image-originals/branding/source/NailsByGabsLogoSource.png`. Public `NailsByGabsLogo.png` is a cropped metadata-free palette PNG for OG/Twitter; `NailsByGabsIcon.png` is the metadata-free square favicon/shortcut/Apple icon. Desktop nav intentionally keeps the text wordmark. About photo: full-resolution `public/about/NailsByGabsAbout.webp` (6000×4000, q92, metadata stripped; original `image-originals/about/NailsByGabsAbout.JPEG`). It is shown in a 4:3 `ProfileCard` with `sizes="(min-width: 1024px) 55vw, 105vw"` and `quality={90}`. **When an image is cropped by `object-cover`, set `sizes` for the width needed to cover the card's height, not the card's width**, or it will be upscaled and blurry |
+| Brand assets | Raw logo source: git-ignored `image-originals/branding/source/NailsByGabsLogoSource.png`. Public `NailsByGabsLogo.png` is a cropped metadata-free palette PNG for OG/Twitter; Favicon is the **"Logo G"** (2026-10-28): puffy light-pink Archivo Black G, hot-pink outline, soft glow, ribbon bow. Files: `public/favicon.ico` (16/32/48, no-glow variant), `public/branding/NailsByGabsIcon.png` (512), `public/branding/NailsByGabsAppleIcon.png` (180). Master is `image-originals/branding/NailsByGabsIcon-1024.png`; the old wordmark icon is in `image-originals/retired/`. Desktop nav intentionally keeps the text wordmark. About photo: full-resolution `public/about/NailsByGabsAbout.webp` (6000×4000, q92, metadata stripped; original `image-originals/about/NailsByGabsAbout.JPEG`). It is shown in a 4:3 `ProfileCard` with `sizes="(min-width: 1024px) 55vw, 105vw"` and `quality={90}`. **When an image is cropped by `object-cover`, set `sizes` for the width needed to cover the card's height, not the card's width**, or it will be upscaled and blurry |
 
 ### 2.4 Constraints the owner has already confirmed (do not undo without asking)
 
@@ -156,14 +156,14 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, build, and a non-blocking 
 
 - **Production and repository state (confirmed 2026-10-27 15:57 EDT):** commit `15a0180` has been pushed, local tracked files represent the GitHub repository, and production migrations 014 → 015 → 016 plus `supabase/data/portfolio_photos_2026-10-27.sql` ran without error. The export installed all 40 reviewed photo metadata rows.
 
-- **Migrations 017 and 018 (`018_members_only_slots.sql`) are applied locally, not in production; run 017 before 018.** 018 replaces `book_appointment_slot`; keep its members-only check if that function is ever redefined. Before 018, the members-only checkbox returns a "needs migration 018" error and nothing is locked.
-- **Migration 017 (`017_cuticle_oil_and_loyalty.sql`)**: not in production yet. The code is safe to deploy first: the cuticle oil page shows "coming soon", the loyalty toggle is disabled, and nobody sees the Loyalty tab. 017 also **revokes clients' blanket `UPDATE` on `profiles` and grants only `UPDATE (full_name)`**. The 001 policy had let a client edit any column of their own row (role is protected by a trigger, but the appointment counters and the new loyalty flag were not). Any future client-editable profile column needs its own column grant.
+- **Migrations 017 and 018 are applied locally and in production** (the user confirmed production on 2026-10-28). 018 replaces `book_appointment_slot`; keep its members-only check if that function is ever redefined. Before 018, the members-only checkbox returns a "needs migration 018" error and nothing is locked.
+- **Migration 017 (`017_cuticle_oil_and_loyalty.sql`)** **revokes clients' blanket `UPDATE` on `profiles` and grants only `UPDATE (full_name)`**. The 001 policy had let a client edit any column of their own row (role is protected by a trigger, but the appointment counters and the new loyalty flag were not). Any future client-editable profile column needs its own column grant.
 - **Architecture documentation is synchronized through migration 017.** Migration 013 (`013_restrict_client_reads.sql`, commit `4578c0b`) limits clients to their own profile, open slots, and their own bookings. Other clients' bookings arrive only as times through `get_taken_slots()`. UI that shows booked slots to clients must not expect names or notes.
 - **Owner phone moved to env.** `NEXT_PUBLIC_OWNER_PHONE` (commit `1d8d878`). The About page hides the phone link when the variable is unset.
 - **The 40 delivered gallery sets are reviewed and live in production metadata.** Their `portfolio_photos` rows have `needs_review=false` and override code defaults. Do not "fix" their tags in `LABELED_SETS`; the DB remains the source of truth. Newly registered photos without saved rows still default to Needs review.
 - **Photo shoot images** (`image-originals/photoshoot/Gabby Nails-*.JPEG`) are intentionally unused for now. Seven of them were previously `git add`ed under `public/portfolio/`, so the user needs to unstage them (`git rm --cached`).
 - **No dark mode:** the unused `dark` variant was removed on 2026-10-24. Tailwind v4's default `dark:` variant follows the OS setting, so do not add `dark:` classes.
-- **Security backlog:** `docs/PROJECT_ARCHITECTURE.md` §15 lists open gaps S1–S9. S1 (`npm audit`: 1 critical, 4 high) is the most urgent. Email HTML escaping from S2 is done, but length caps are still missing. Log fixes here by S-number.
+- **Security:** the owner's decisions and status are in **§2.8**. S1 was fixed 2026-10-28. Run `npm run security:attack` after any change to rules, auth, or booking (it must report 0 failed). The remaining backlog is in `docs/PROJECT_ARCHITECTURE.md` §15. Log fixes here by item number.
 - **Local build needs env vars:** `npm run build` fails during static page generation with "Supabase is not configured" unless `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set. Placeholder values are enough for a build check: `NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npm run build`.
 - **The local `portfolio_photos` table holds the owner's real tag-review work** (40 rows as of 2026-10-27 14:53). Tests must snapshot and restore only the rows they touch, and **never wipe the table**.
 - **Carousel performance rules** (`portfolio-featured-carousel.tsx`): never put per-frame or per-gesture values (offset, dragging, paused) in React state. Keep `CarouselCard` memoized with stable props (`onOpen(index)`), and keep the loop to the real set plus `LOOP_CLONES`. Each of these fixed a measured freeze.
@@ -178,7 +178,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, build, and a non-blocking 
 Local Supabase runs in Docker through the Supabase CLI (`npx supabase`). The CLI is not a project dependency, and there is no seed file yet.
 
 1. Start **Docker Desktop**. It does not start with Windows unless the user enables that.
-2. Run `npx supabase start` from the repo root. It applies `supabase/migrations/001–018` automatically.
+2. Run `npx supabase start` from the repo root. It applies `supabase/migrations/001–019` automatically.
 3. Run `npm run dev` and open http://localhost:3000.
 4. Stop everything with `npx supabase stop`. Data persists between runs. To rebuild the database from migrations, run `npx supabase db reset`.
 
@@ -212,6 +212,7 @@ Accounts:
 
 - Turbopack's Rust-based fetcher ignores that variable, so Google Fonts fail in `next dev --turbopack` unless the `USE_SYSTEM_TLS_CERTS` flag above is set.
 - npm intermittently fails with `UNABLE_TO_VERIFY_LEAF_SIGNATURE`. Retry it; do not disable `strict-ssl`.
+- **Local Supabase CAPTCHA:** the auth container can't reach Cloudflare's siteverify (`x509: certificate signed by unknown authority`), so `[auth.captcha]` is `enabled = false` locally by default. The steps to test enforcement (temporarily injecting `wscert.pem` into the container) are in the 2026-10-28 21:05 log entry.
 
 ### 2.7 Upcoming work (owner meeting 2026-10-25)
 
@@ -257,11 +258,328 @@ The punch card and birthday coupon are offline (no site tracking or birthday col
 6. **Notifications:** email on joining, or on earning a reward?
 7. **Visibility:** are there cases where the flag or progress should be hidden from the client?
 
+### 2.8 Security plan (owner decisions, 2026-10-28)
+
+Run `npm run security:attack` (local only) after any change to the database rules, auth, or booking code. It must report **0 failed**. See the 2026-10-28 log entry for what it covers.
+
+| # | Item | Owner decision | Status |
+|---|------|----------------|--------|
+| 1 | Vulnerable dependencies (S1) | Fix now | **Done 2026-10-28**: `npm audit` reports 0 (Next 15.5.28; Next's PostCSS forced to 8.5.32 via `overrides`) |
+| 2 | Account takeover of GitHub/Vercel/Supabase/Resend/Google/Cloudflare/registrar | Owner says these are already secured (2FA etc.) | No action |
+| 3a | Booking hoarding | **Cap of 3 upcoming bookings per client** (site bookings only; manual ones don't count) | **Done 2026-10-28** (migration 019, RPC check with a profile-row lock, plus UI message). The suite checks it strictly |
+| 3b | Bot sign-ups / password guessing | **Supabase built-in CAPTCHA with Cloudflare Turnstile** (sign-up, sign-in, and reset; usually invisible), plus an ad-blocker message | **Built and tested 2026-10-28 (not yet in production).** Follow the rollout order in the 2026-10-28 21:05 log entry: site key in Vercel and redeploy, then the email templates, then enable CAPTCHA in Supabase |
+| 4 | No length limits (S2 remainder) | **Notes 500, names 60** | **Done 2026-10-28** (migration 019 constraints, the signup trigger truncates to 60, the forms and actions check too). Strict suite checks |
+| 5 | Security headers (S3) | **Later** | Deferred. GAP `headers` |
+| 6 | Password policy (S5 part) | **Min 8 chars + at least 1 special character; existing passwords grandfathered** | **Done 2026-10-28** (app: `passwordPolicyError` in sign-up and update-password; Supabase min length 8 locally). **Production: set the dashboard minimum password length to 8.** Sign-in never checks the policy |
+| 7 | Prod behind local | **Owner confirmed production ran 017 and 018** (2026-10-28) | Done |
+
+Still open from the old backlog: S4 (Google OAuth `state` = owner id), S6 (owner client actions take the email from the form), S7 (raw error messages, e.g. the cron route returns `error.message`), S8 (non-constant-time cron secret compare), S9 (plaintext Google refresh token).
+
+Hardening note, not currently exploitable: `anon`/`authenticated` hold broad table privileges (including `TRUNCATE`) on every public table. RLS blocks rows, and PostgREST can't issue TRUNCATE. Trimming grants to what each role uses is optional defense in depth.
+
 ---
 
 ## 3. Log
 
 <!-- Newest entries first. Use the template in §1.6. -->
+
+### [Claude 1] — 2026-10-28 21:05 EDT — Cloudflare Turnstile CAPTCHA, cross-browser email links (fixes owner-sent resets), S6 fixed
+
+**Commits:** none (the user commits). The user is deploying round 2 (migration 019) in parallel; this work is NOT yet deployed.
+
+**Files:**
+- New:
+  - `src/components/auth/turnstile-field.tsx`
+  - `src/app/auth/confirm/route.ts`
+  - git-ignored `supabase/.env` (Cloudflare TEST secret)
+- Edited:
+  - `src/app/auth/actions.ts`, `src/app/clients/actions.ts`
+  - `src/components/auth/auth-form.tsx`, `src/components/auth/forgot-password-form.tsx`
+  - `supabase/email-templates/confirm-signup.html`, `supabase/email-templates/reset-password.html`
+  - `supabase/config.toml` (`[auth.captcha]`)
+  - `.env.example`; `.env.local` (git-ignored; TEST site key)
+  - `scripts/security/attack-local.mjs`
+  - `docs/PROJECT_ARCHITECTURE.md`
+
+**Owner decision:** use Supabase's built-in CAPTCHA with **Cloudflare Turnstile** (on sign-up, sign-in, and password reset), after I explained that it's usually invisible and only runs when a password is typed. Show a message when an ad blocker stops it.
+
+**Turnstile:**
+- **`TurnstileField`:**
+  - Loads `challenges.cloudflare.com/turnstile/v0/api.js?render=explicit` once.
+  - `appearance: "interaction-only"`, so it's invisible unless Cloudflare needs a click.
+  - Posts a hidden `captchaToken`.
+  - **Resets after every submission** (tokens are single-use, so a mistyped password can't strand the user with a spent token).
+  - Script error, a 10s timeout, or `error-callback` shows: "We couldn't load the quick security check. If you use an ad blocker or a privacy extension, pause it for this site (or try another browser), then refresh the page."
+  - Submit buttons stay disabled until a token exists.
+- **With no `NEXT_PUBLIC_TURNSTILE_SITE_KEY`** it renders nothing and the forms behave as before.
+- **Server actions:**
+  - `signUp`, `signIn`, and `requestPasswordReset` pass `captchaToken`.
+  - `authErrorMessage()` turns Supabase "captcha" errors into plain language.
+- **Probed:** with Supabase CAPTCHA on, `/signup`, `/token` (password), `/recover`, and **`/resend`** all require a token. Session refresh and `updateUser` do not. **The service role bypasses CAPTCHA.**
+
+**Pre-existing bug found and fixed (owner-sent resets never worked):**
+- Supabase's email links used `{{ .ConfirmationURL }}` and our `/auth/callback` used a **PKCE** `exchangeCodeForSession`. The code verifier lives in the cookies of the browser that **requested** the email.
+- **Probe:** a reset Gabs sends from `/clients` (her browser holds the verifier), opened in the client's browser, landed on `/auth/login?error=auth`. The same broke a sign-up confirmed on another device (e.g. signed up in Instagram's in-app browser, tapped the link in Mail).
+- A service-role request instead produces `#access_token` fragment links, which the server route can't read.
+- **Fix (Supabase's recommended SSR flow):**
+  - The templates now link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup|recovery&next=…`.
+  - The new **`/auth/confirm`** route calls `verifyOtp({ type, token_hash })`, so it works in any browser.
+  - Recovery goes to `/auth/update-password`; sign-up goes to `/book?welcome=1`.
+  - Allowed types: `signup`, `email`, `recovery`. `next` must start with `/` and not `//`.
+  - `/auth/callback` is kept for links already in inboxes.
+
+**Owner tools + S6:**
+- `sendClientPasswordReset` and `sendClientVerificationEmail` now use `resolveClientAccount(clientId)`: service role, the profile must be `role=client`, and the email comes from `auth.admin.getUserById`, **not the form** (fixes backlog **S6**).
+- They send via the service role, which is exempt from CAPTCHA.
+
+**Local CAPTCHA (Norton):**
+- With CAPTCHA on, GoTrue's call to Cloudflare failed with `x509: certificate signed by unknown authority`: Norton's HTTPS interception, and the auth container doesn't trust Norton's CA.
+- `[auth.captcha]` is therefore **`enabled = false` by default locally**, with `secret = env(SUPABASE_AUTH_CAPTCHA_SECRET)` from git-ignored `supabase/.env`, which holds Cloudflare's documented always-pass TEST secret.
+- The app still renders the widget with the TEST site key, and Supabase ignores the token while CAPTCHA is off.
+- **To test enforcement locally:**
+  1. Set `enabled = true` and restart Supabase.
+  2. **Before any auth request**, run `docker cp C:/ProgramData/Norton/Antivirus/wscert.pem supabase_auth_NailsByGabs:/tmp/norton.pem` then `MSYS_NO_PATHCONV=1 docker exec -u root supabase_auth_NailsByGabs sh -c 'cat /tmp/norton.pem >> /etc/ssl/certs/ca-certificates.crt'`. Go caches the cert pool on first TLS use.
+  3. Afterwards set `enabled = false` and restart. The recreated container drops the cert.
+- I did exactly that for testing and reverted it, verified `/tmp/norton.pem` is absent.
+
+**Testing (scratchpad `cdp-turnstile.mjs`, 19 checks, run in both modes):**
+- The widget produces a token, the button enables, and the "checking" text clears.
+- **Ad blocker** (CDP `Network.setBlockedURLs` on `*challenges.cloudflare.com*`): the message shows and the button stays disabled on login, sign-up, and forgot-password.
+- Sign-in works through the check; the grandfathered 6-character password still signs in.
+- Self-service reset: the email links to `/auth/confirm` and **works in a different browser**; the new password saves and signs in.
+- Owner "Send reset email" and "Resend verification" work, and **both links work in the client's browser**.
+- Sign-up through the form, **confirmed in a different browser**.
+- **All 19 passed with CAPTCHA enforced** (Norton cert injected) **and with it off.**
+- API probe with CAPTCHA on: no token is rejected; the test token is accepted. A garbage token is also accepted, but only because the TEST secret always passes.
+
+**Attack suite:**
+- Legitimate sign-ins and sign-up probes send Cloudflare's test token.
+- New check: sign-up without a token must fail. That is strict when CAPTCHA is on, and INFO when it's off.
+- With CAPTCHA on: **100 passed, 0 failed**. Locally (off): 99 passed, 0 failed, 1 gap (headers).
+
+**Regression (CAPTCHA off):**
+- Members/loyalty E2E 22/22, limits UI 12/12, Turnstile 19/19.
+- The harness login now waits for the button to enable. Two earlier test failures were the tests clicking before the check finished, and clicking the nav's Sign out form on the signed-in recovery page.
+- `tsc` and lint clean; the build passes (23 routes, new `/auth/confirm`); `npm audit` reports 0; the data snapshot is unchanged.
+
+**Noticed:** `README.md` has an uncommitted one-line wording edit I did not make ("Nail service website…"); left untouched.
+
+**Production rollout (order matters):**
+1. Cloudflare dashboard → Turnstile → add a widget (Managed mode). Hostnames: `nailsbygabs.org` (+ `www` if used, + `nails-by-gabs.vercel.app` if logins happen there). Copy the site key and secret key.
+2. Vercel → Environment Variables: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = site key. Then **redeploy**: `NEXT_PUBLIC_` vars are inlined at build time.
+3. Supabase dashboard → Authentication → **Email Templates**: paste the new `confirm-signup.html` and `reset-password.html` (links to `/auth/confirm`). Do this with or after the deploy, since the route must exist.
+4. **Only after 2 and 3 are live:** Supabase → Authentication → Attack Protection → enable CAPTCHA, provider Turnstile, paste the **secret** key. Doing this before step 2 blocks every sign-in.
+5. Smoke test production: log in, sign up, and forgot-password.
+
+### [Claude 1] — 2026-10-28 19:05 EDT — Security round 2: booking cap of 3, length limits, password policy (migration 019)
+
+**Commits:** none (the user commits). **Migration 019 is applied locally, NOT in production.**
+
+**Files:**
+- New:
+  - `supabase/migrations/019_booking_cap_and_length_limits.sql`
+  - `src/lib/security-limits.ts`
+- Edited:
+  - auth: `src/app/auth/actions.ts`, `src/components/auth/auth-form.tsx`, `src/components/auth/update-password-form.tsx`
+  - booking: `src/app/book/actions.ts`, `src/components/booking/booking-calendar.tsx`
+  - `supabase/config.toml` (`minimum_password_length = 8`)
+  - `scripts/security/attack-local.mjs`
+  - `docs/PROJECT_ARCHITECTURE.md`
+
+**Owner confirmations:**
+- Notes up to 500 characters, names up to 60.
+- Passwords need at least 8 characters and one special character. The special-character rule is enforced in the app forms; Supabase only enforces the minimum of 8.
+- The cap of 3 counts only upcoming site bookings. Manual bookings (no `booked_by`) don't count.
+
+**Migration 019:**
+- **Constraints:**
+  - `appointment_slots_notes_length` (`notes` ≤ 500)
+  - `profiles_full_name_length` (≤ 60)
+  - Both are **NOT VALID**: new writes are checked, existing rows aren't.
+- **`handle_new_user`:** recreated identically except the name is `left(coalesce(nullif(btrim(meta full_name), ''), email local part), 60)`, so oversized sign-up metadata is truncated rather than failing the sign-up.
+- **`book_appointment_slot`:** 018's body plus:
+  - notes > 500 raises `Notes can be at most 500 characters.`
+  - The caller's profile row is locked (`select … for update`), so concurrent bookings serialize.
+  - Then it counts `booked_by = auth.uid() and status = 'booked' and end_at > now()`. At 3 or more it raises the friendly cap message.
+  - The members-only check and the atomic WHERE clause are unchanged.
+
+**App:**
+- **`security-limits.ts`:** the shared constants, plus `passwordPolicyError()` (length ≥ 8 and `/[^A-Za-z0-9\s]/`).
+- **`signUp`:** validates the name length and the password policy.
+- **`updatePassword`:** uses the policy (it was `length < 6`).
+- **`signIn`:** checks nothing, so **existing short passwords are grandfathered**.
+- **Sign-up form:**
+  - `maxLength` 60 on the name; `minLength` 8 on the password, **only in sign-up mode** (the login form shares the field).
+  - Rule text under the password field.
+- **Update-password form:** `minLength` 8 and the same rule text.
+- **`bookSlot`:** checks the notes length before calling the RPC.
+- **Booking dialog:** the notes box has `maxLength` 500 and a `n/500` counter.
+- **At 3 upcoming bookings** (`atBookingCap`):
+  - a message shows in "Your appointments" and on the selected slot;
+  - open slots don't open the booking dialog;
+  - "Book next available" is hidden.
+
+**UX fix found while testing (pre-existing):** React 19 resets uncontrolled form fields after every action. A sign-up or login error (wrong password, email taken, and now the password rule) wiped the name and email.
+- The `AuthForm` action wrapper now returns `fields` on error.
+- The inputs use `defaultValue={state?.fields?.…}`.
+- The password is never echoed back.
+
+**Attack suite (now strict):**
+- Removed the `bookingCap` and `lengthLimits` gaps.
+- New strict checks:
+  - a sign-up name is cut to 60 characters;
+  - a sign-up with a 6-character password is rejected **even via the raw API**;
+  - a 61-character profile name is rejected (`23514`);
+  - a 501-character note is rejected via the RPC;
+  - a direct-table note edit is blocked;
+  - **exactly 3 of 5** booking attempts succeed;
+  - a positive control: after a cancel, rebooking works.
+- The API sign-up without a special character is reported as INFO (expected; the rule is app-level).
+- **Result: 99 passed, 0 failed, 1 known gap** (headers, deferred).
+
+**UI tests (scratchpad `cdp-limits.mjs`, 12/12):**
+- The sign-up form shows the rule and its limits.
+- A password with no special character gets a clear error, and no account is created; a valid password signs up.
+- **A grandfathered 6-character password, set via `crypt()` on `auth.users`, still logs in.**
+- The cap message shows and the dialog is blocked at 3.
+- Below the cap, the dialog opens with a 0/500 counter.
+- The update-password page renders.
+
+**Regression:**
+- Members/loyalty E2E: 22/22.
+- `tsc` and lint clean; production build passes (22 routes); `npm audit` reports 0.
+- Data snapshot unchanged (`users=2 slots=1 photo_rows=40 services=14 events=10 members=1`).
+- Local Supabase was restarted (with backup) to apply the config. Note: I ran the production build while the dev server was running, so I stopped the server, cleared `.next`, and restarted it.
+
+**Production steps for the user:**
+1. Run `019_booking_cap_and_length_limits.sql` in the SQL Editor.
+2. In the Supabase dashboard, set **Authentication → Providers → Email → Minimum password length = 8**. `config.toml` only affects the local stack.
+
+**Still open:** #3b CAPTCHA (the user asked whether Supabase's built-in CAPTCHA annoys regular logins; answered in chat). #5 headers (deferred).
+
+### [Claude 1] — 2026-10-28 18:10 EDT — Security round 1: dependency fix (S1), local attack suite, owner decisions recorded
+
+**Commits:** none (the user commits).
+
+**Files:**
+- Edited: `package.json` (Next floor `^15.5.28`, `overrides.next.postcss ^8.5.32`, new `security:attack` script), `package-lock.json`, `docs/PROJECT_ARCHITECTURE.md`.
+- New: `scripts/security/attack-local.mjs`, `AGENTS.md` §2.8.
+
+**Owner decisions** (recorded in §2.8):
+- #1: fix the deps now. **Done**.
+- #2: accounts are already secured.
+- #3: cap of 3 upcoming bookings, and CAPTCHA on **sign-up only**.
+- #4: reasonable length limits.
+- #5: headers later.
+- #6: minimum 8 characters plus 1 special character, existing passwords grandfathered.
+- #7: production has run 017 and 018.
+
+#3, #4, and #6 are next. Each has an implementation question recorded in §2.8 to confirm first.
+
+**Dependency fix (S1):**
+- **Before:** `npm audit --omit=dev` reported 5 (1 critical, 4 high).
+  - `next` 15.5.19 had the critical issue: an App Router Server Actions DoS plus SSRF on custom servers.
+  - The rest were `sharp` (libvips/libheif CVEs, via the copy nested under next), `postcss`, `nanoid`, and `source-map-js`.
+- **Step 1:** the dry run showed 8 changed and 2 removed, all within current majors. `npm audit fix` then brought next to **15.5.28**; nanoid to 3.3.20, source-map-js to 1.2.2, top-level postcss to 8.5.32, and dropped the duplicate nested sharp 0.34.5 (dedupes to 0.35.5).
+- **Step 2:** 2 remained (1 high, 1 moderate). Next **pins its own `postcss@8.4.31`**, and npm's only fix was `next@16` (a major).
+  - Those PostCSS issues need attacker-controlled CSS at build time, so the practical risk is low here.
+  - Instead of a major upgrade, I added `"overrides": { "next": { "postcss": "^8.5.32" } }`. That is the same major, API-compatible. I removed the stale `node_modules/next/node_modules/postcss` lock entry so npm re-resolves it.
+  - Next now dedupes to postcss 8.5.32.
+- `package.json` `next` was raised from `^15.3.3` to `^15.5.28`, so a fresh lockfile can't resolve a vulnerable version.
+- **Result:** `npm audit` reports 0 vulnerabilities, both runtime-only and full.
+- **Verified:**
+  - `tsc` and `eslint` are clean.
+  - The production build passes (Next 15.5.28, 22 routes; only the pre-existing supabase-js Edge warning).
+  - The booking/loyalty/members-only E2E browser suite (scratchpad `cdp-members.mjs`, 22 checks) re-passed on the new version.
+- The pre-change lockfile was backed up to the session temp folder (`claude_package-lock.before.json`).
+
+**Attack suite** (`scripts/security/attack-local.mjs`, `npm run security:attack`):
+- **Safety:**
+  - Refuses non-local Supabase URLs and `APP_URL`.
+  - Creates its own temp users, slots, scent, and service item; deletes them, and their `booking_events`, in `finally`.
+  - Writes against real rows only write back the current value.
+- **Coverage:**
+  - API surface diff: the OpenAPI listing must match the known tables and RPCs, so new endpoints FAIL until reviewed.
+  - Visitor, client, and member read isolation: profiles, others' bookings, analytics, Google tokens, private config.
+  - Every owner-only write and RPC.
+  - Self-escalation: role, loyalty flag, counters, and `auth.updateUser` metadata.
+  - Sign-up metadata tricks.
+  - Direct-table slot hijacks.
+  - Members-only bypass.
+  - Taken-slot leakage.
+  - Huge notes, and hoarding.
+  - App routes: cron without or with a wrong secret, owner pages as a client, Google connect/callback as a client, auth-callback open redirect, security headers.
+  - Positive controls: a client can see open slots and rename themselves; a member can book members-only.
+- **False-pass guard:** unknown column/function errors (`PGRST202/204`, `42703`, `42883`) count as FAIL. Building it caught a missing `p_occurred_at` argument that would otherwise have passed silently.
+- **Result:** 92 passed, 0 failed, 5 known gaps.
+  - Name length at sign-up and on profile update; 20,000-char booking note (#4).
+  - Booked 4 of 4 (#3).
+  - All six headers missing (#5).
+- **Canary:** temporarily adding `create policy ... on booking_events for select to anon using (true)` made the suite report `FAIL Visitor: cannot read booking_events (10 rows)`. The policy was dropped and verified gone.
+- **After all runs:** `users=2, 0 attack users, slots=1 photo_rows=40 services=14 events=10 members=1`, theme and price unchanged.
+
+**When a planned fix lands:** change that check from `gap(...)` to `check(...)` in the suite, so a regression FAILs.
+
+**Local stack:** Docker, Supabase, and the dev server were started for this work and left running.
+
+### [Claude 1] — 2026-10-28 16:40 EDT — New favicon: the "Logo G" mark
+
+**Commits:** none (the user commits).
+
+**Files:**
+- Edited:
+  - `src/app/layout.tsx` (`metadata.icons`)
+  - `public/branding/NailsByGabsIcon.png` (replaced; now 512px Logo G)
+- New:
+  - `public/favicon.ico` (16/32/48px)
+  - `public/branding/NailsByGabsAppleIcon.png` (180px)
+  - git-ignored `image-originals/branding/NailsByGabsIcon-1024.png` (master)
+  - git-ignored `image-originals/retired/NailsByGabsIcon (wordmark).png` (the previous icon)
+
+**How the user decided:**
+1. The user first wanted a black serif G on white.
+2. They switched to a pink G on white. Round one rendered Cormorant Garamond and Dancing Script G's; the user said neither captured Gabs's "flash."
+3. Round two built three concepts from her branding:
+   - a puffy outlined G with a bow (like the logo's NAILS lettering)
+   - a neon script G (like "By Gabs")
+   - a marker G with squiggle (like the punch card)
+4. The user chose **concept 1, "Logo G."**
+
+**The design:**
+- Archivo Black "G", 600px tall on a 1024 canvas.
+- Hot pink `#ff0074` outline. Light pink `#ffc9df` fill made by eroding the glyph mask (blur 22, threshold 245).
+- Soft `#ff7eb3` glow at 35%.
+- A redrawn thick ribbon bow (SVG, matching the logo's bow) tied at the G's lower right.
+- The logo's own bow overlaps the S, so it could not be cut out cleanly.
+- White background, not transparent, so the icon stays visible in dark tabs.
+
+**How it was rendered:**
+- Rendered with Next's bundled `@vercel/og` (fonts fetched from Google Fonts as TTF) plus sharp.
+- Each glyph is trimmed to its ink, so it is optically centered.
+- Generator: scratchpad `favicon/final.mjs` (not committed).
+- **sharp gotcha:** `blur`/`threshold`/`linear` on a 1-channel raw input return 3 channels. Add `extractChannel(0)` or the masks get scrambled.
+
+**Sizes:**
+- 512 and 180 use the glow version.
+- `favicon.ico` uses a **no-glow** variant: the halo muddied the 16–48px renders.
+- The ICO is hand-assembled as PNG-in-ICO (3 entries, 3.7 KB).
+- All PNGs have no EXIF/XMP/ICC.
+
+**Wiring:** `metadata.icons` now has:
+- `icon`: `/favicon.ico` (48x48) and `/branding/NailsByGabsIcon.png` (512x512)
+- `shortcut`: `/favicon.ico`
+- `apple`: `/branding/NailsByGabsAppleIcon.png` (180x180)
+
+The OG/Twitter share card is unchanged; it still uses the wordmark logo.
+
+**Verified:**
+- A temporary dev server (stopped afterwards, along with leftover node processes) rendered `/about` with the four expected `<link>` tags.
+- The three files return 200 with the correct content types.
+- The ICO header parses as 3 PNG entries.
+- `tsc --noEmit` and `npm run lint` are clean.
+- Supabase and Docker were left off, as the user had them.
+
+**Note:** browsers cache favicons aggressively. After deploy, a hard refresh (or a new tab) may be needed to see the new icon.
 
 ### [Claude 1] — 2026-10-27 20:50 EDT — Pre-commit production build check: passed
 

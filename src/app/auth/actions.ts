@@ -5,13 +5,29 @@ import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseConfigError, getSupabaseEnv } from "@/lib/supabase/env";
+import { FULL_NAME_MAX, passwordPolicyError } from "@/lib/security-limits";
 import { getAuthCallbackUrl, getPasswordResetCallbackUrl } from "@/lib/site-url";
 
 export type AuthActionState = {
   error?: string;
   success?: boolean;
   message?: string;
+  /** What the person typed (never the password), refilled after an error. */
+  fields?: { fullName?: string; email?: string };
 };
+
+/** Turnstile token posted by TurnstileField (absent when Turnstile is off). */
+function captchaTokenFrom(formData: FormData): string | undefined {
+  return String(formData.get("captchaToken") ?? "").trim() || undefined;
+}
+
+/** Supabase's CAPTCHA errors are technical; explain them in plain words. */
+function authErrorMessage(message: string): string {
+  if (/captcha/i.test(message)) {
+    return "The security check didn't go through. Wait for it to finish (or refresh the page) and try again.";
+  }
+  return message;
+}
 
 export async function signUp(
   _prevState: AuthActionState | null,
@@ -33,6 +49,13 @@ export async function signUp(
     if (!email || !password || !fullName) {
       return { error: "Please fill in all fields." };
     }
+    if (fullName.length > FULL_NAME_MAX) {
+      return { error: `Please keep your name to ${FULL_NAME_MAX} characters or fewer.` };
+    }
+    const passwordError = passwordPolicyError(password);
+    if (passwordError) {
+      return { error: passwordError };
+    }
 
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -40,11 +63,12 @@ export async function signUp(
       options: {
         data: { full_name: fullName },
         emailRedirectTo: getAuthCallbackUrl(),
+        captchaToken: captchaTokenFrom(formData),
       },
     });
 
     if (error) {
-      return { error: error.message };
+      return { error: authErrorMessage(error.message) };
     }
 
     revalidatePath("/", "layout");
@@ -87,10 +111,14 @@ export async function signIn(
       return { error: "Please enter email and password." };
     }
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+      options: { captchaToken: captchaTokenFrom(formData) },
+    });
 
     if (error) {
-      return { error: error.message };
+      return { error: authErrorMessage(error.message) };
     }
 
     revalidatePath("/", "layout");
@@ -120,10 +148,11 @@ export async function requestPasswordReset(
     const supabase = await createClient();
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: getPasswordResetCallbackUrl(),
+      captchaToken: captchaTokenFrom(formData),
     });
 
     if (error) {
-      return { error: error.message };
+      return { error: authErrorMessage(error.message) };
     }
 
     return {
@@ -153,8 +182,9 @@ export async function updatePassword(
   if (!password || !confirmPassword) {
     return { error: "Please fill in both password fields." };
   }
-  if (password.length < 6) {
-    return { error: "Password must be at least 6 characters." };
+  const passwordError = passwordPolicyError(password);
+  if (passwordError) {
+    return { error: passwordError };
   }
   if (password !== confirmPassword) {
     return { error: "Passwords do not match." };

@@ -15,6 +15,39 @@ export type ClientsActionState = {
   message?: string;
 };
 
+/**
+ * Looks up a client account for the owner tools. The email comes from the
+ * auth record, never from the form, so a tampered form can't redirect an email
+ * to another address. Uses the service role, which Supabase exempts from the
+ * sign-up/sign-in CAPTCHA (Turnstile) that protects the public auth endpoints.
+ */
+async function resolveClientAccount(clientId: string): Promise<
+  | { error: string }
+  | { admin: NonNullable<ReturnType<typeof createServiceRoleClient>>; email: string; verified: boolean }
+> {
+  const admin = createServiceRoleClient();
+  if (!admin) {
+    return { error: "This tool needs SUPABASE_SERVICE_ROLE_KEY to be configured." };
+  }
+
+  const { data: clientProfile } = await admin
+    .from("profiles")
+    .select("role")
+    .eq("id", clientId)
+    .maybeSingle();
+  if (!clientProfile || clientProfile.role !== "client") {
+    return { error: "Client account not found." };
+  }
+
+  const { data, error } = await admin.auth.admin.getUserById(clientId);
+  const email = data?.user?.email;
+  if (error || !email) {
+    return { error: "Client account not found." };
+  }
+
+  return { admin, email, verified: !!data.user.email_confirmed_at };
+}
+
 export async function sendClientPasswordReset(
   _prev: ClientsActionState | null,
   formData: FormData
@@ -28,25 +61,19 @@ export async function sendClientPasswordReset(
   }
 
   const clientId = String(formData.get("clientId") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim();
-
-  if (!clientId || !email) {
-    return { error: "Missing client email." };
+  if (!clientId) {
+    return { error: "Missing client." };
   }
 
   try {
-    const supabase = await createClient();
-    const { data: clientProfile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", clientId)
-      .maybeSingle();
-
-    if (!clientProfile || clientProfile.role !== "client") {
-      return { error: "Client account not found." };
+    const account = await resolveClientAccount(clientId);
+    if ("error" in account) {
+      return { error: account.error };
     }
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    // The email's link goes to /auth/confirm (token hash), so it works in the
+    // client's browser even though Gabs requested it from hers.
+    const { error } = await account.admin.auth.resetPasswordForEmail(account.email, {
       redirectTo: getPasswordResetCallbackUrl(),
     });
 
@@ -56,7 +83,7 @@ export async function sendClientPasswordReset(
 
     return {
       success: true,
-      message: `Password reset email sent to ${email}.`,
+      message: `Password reset email sent to ${account.email}.`,
     };
   } catch (err) {
     return {
@@ -79,46 +106,22 @@ export async function sendClientVerificationEmail(
   }
 
   const clientId = String(formData.get("clientId") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim();
-
-  if (!clientId || !email) {
-    return { error: "Missing client email." };
+  if (!clientId) {
+    return { error: "Missing client." };
   }
 
   try {
-    const supabase = await createClient();
-    const { data: clientProfile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", clientId)
-      .maybeSingle();
-
-    if (!clientProfile || clientProfile.role !== "client") {
-      return { error: "Client account not found." };
+    const account = await resolveClientAccount(clientId);
+    if ("error" in account) {
+      return { error: account.error };
     }
-
-    const admin = createServiceRoleClient();
-    if (!admin) {
-      return {
-        error:
-          "Verification resend is unavailable — SUPABASE_SERVICE_ROLE_KEY is not configured.",
-      };
-    }
-
-    const { data: authUser, error: authError } =
-      await admin.auth.admin.getUserById(clientId);
-
-    if (authError || !authUser.user) {
-      return { error: "Client auth account not found." };
-    }
-
-    if (authUser.user.email_confirmed_at) {
+    if (account.verified) {
       return { error: "This account is already verified." };
     }
 
-    const { error } = await supabase.auth.resend({
+    const { error } = await account.admin.auth.resend({
       type: "signup",
-      email,
+      email: account.email,
       options: {
         emailRedirectTo: getAuthCallbackUrl(),
       },
@@ -130,7 +133,7 @@ export async function sendClientVerificationEmail(
 
     return {
       success: true,
-      message: `Verification email sent to ${email}.`,
+      message: `Verification email sent to ${account.email}.`,
     };
   } catch (err) {
     return {

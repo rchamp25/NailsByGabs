@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 
 import {
   requestPasswordReset,
   type AuthActionState,
 } from "@/app/auth/actions";
+import { TURNSTILE_ENABLED, TurnstileField } from "@/components/auth/turnstile-field";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function ForgotPasswordForm() {
+  const [captchaReady, setCaptchaReady] = useState(!TURNSTILE_ENABLED);
   const [state, formAction, pending] = useActionState<
     AuthActionState | null,
     FormData
@@ -48,6 +50,7 @@ export function ForgotPasswordForm() {
               className="min-h-11"
             />
           </div>
+          <TurnstileField resetSignal={state} onReadyChange={setCaptchaReady} />
           {state?.error && (
             <p className="text-sm text-primary" role="alert">
               {state.error}
@@ -61,7 +64,7 @@ export function ForgotPasswordForm() {
               {state.message}
             </p>
           )}
-          <Button type="submit" disabled={pending} className="min-h-11 w-full">
+          <Button type="submit" disabled={pending || !captchaReady} className="min-h-11 w-full">
             {pending ? "Sending…" : "Send reset link"}
           </Button>
         </form>

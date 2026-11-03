@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getOwnerSession, getSessionProfile } from "@/lib/auth";
+import { BOOKING_NOTES_MAX } from "@/lib/security-limits";
 import {
   deleteGoogleCalendarEvent,
   syncSlotToGoogleCalendar,
@@ -275,6 +276,10 @@ export async function bookSlot(slotId: string, notes: string) {
     return {
       error: "Owner accounts manage slots; use a client account to book.",
     };
+  }
+
+  if (notes.trim().length > BOOKING_NOTES_MAX) {
+    return { error: `Notes can be at most ${BOOKING_NOTES_MAX} characters.` };
   }
 
   const supabase = await createClient();

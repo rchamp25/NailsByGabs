@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PASSWORD_MIN_LENGTH, PASSWORD_RULE_TEXT } from "@/lib/security-limits";
 
 type UpdatePasswordFormProps = {
   hasSession: boolean;
@@ -64,9 +65,10 @@ export function UpdatePasswordForm({ hasSession }: UpdatePasswordFormProps) {
               type="password"
               autoComplete="new-password"
               required
-              minLength={6}
+              minLength={PASSWORD_MIN_LENGTH}
               className="min-h-11"
             />
+            <p className="text-muted-foreground text-xs">{PASSWORD_RULE_TEXT}</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">Confirm new password</Label>
@@ -76,7 +78,7 @@ export function UpdatePasswordForm({ hasSession }: UpdatePasswordFormProps) {
               type="password"
               autoComplete="new-password"
               required
-              minLength={6}
+              minLength={PASSWORD_MIN_LENGTH}
               className="min-h-11"
             />
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -15,6 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { TURNSTILE_ENABLED, TurnstileField } from "@/components/auth/turnstile-field";
+import { FULL_NAME_MAX, PASSWORD_MIN_LENGTH, PASSWORD_RULE_TEXT } from "@/lib/security-limits";
 
 type AuthFormProps = {
   mode: "login" | "signup";
@@ -22,13 +24,25 @@ type AuthFormProps = {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
+  const [captchaReady, setCaptchaReady] = useState(!TURNSTILE_ENABLED);
   const [state, formAction, pending] = useActionState<
     AuthActionState | null,
     FormData
   >(async (prevState, formData) => {
-    return mode === "login"
-      ? signIn(prevState, formData)
-      : signUp(prevState, formData);
+    const result =
+      mode === "login"
+        ? await signIn(prevState, formData)
+        : await signUp(prevState, formData);
+    // React clears uncontrolled fields after every submission, so on an error
+    // (e.g. a password that misses the rule) refill the name and email.
+    if (!result.error) return result;
+    return {
+      ...result,
+      fields: {
+        fullName: String(formData.get("fullName") ?? ""),
+        email: String(formData.get("email") ?? ""),
+      },
+    };
   }, null);
 
   useEffect(() => {
@@ -59,7 +73,9 @@ export function AuthForm({ mode }: AuthFormProps) {
                 id="fullName"
                 name="fullName"
                 placeholder="Maddy Brown"
+                defaultValue={state?.fields?.fullName}
                 required
+                maxLength={FULL_NAME_MAX}
                 autoComplete="name"
                 className="min-h-11"
               />
@@ -72,6 +88,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               name="email"
               type="email"
               placeholder="you@example.com"
+              defaultValue={state?.fields?.email}
               required
               autoComplete="email"
               className="min-h-11"
@@ -94,13 +111,18 @@ export function AuthForm({ mode }: AuthFormProps) {
               name="password"
               type="password"
               required
-              minLength={6}
+              // New passwords only: sign-in accepts existing shorter passwords.
+              minLength={mode === "signup" ? PASSWORD_MIN_LENGTH : undefined}
               className="min-h-11"
               autoComplete={
                 mode === "login" ? "current-password" : "new-password"
               }
             />
+            {mode === "signup" && (
+              <p className="text-muted-foreground text-xs">{PASSWORD_RULE_TEXT}</p>
+            )}
           </div>
+          <TurnstileField resetSignal={state} onReadyChange={setCaptchaReady} />
           {state?.error && (
             <p className="text-sm text-primary" role="alert">
               {state.error}
@@ -111,7 +133,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               {state.message}
             </p>
           )}
-          <Button type="submit" disabled={pending} className="w-full">
+          <Button type="submit" disabled={pending || !captchaReady} className="w-full">
             {pending
               ? "Please wait…"
               : mode === "login"

@@ -123,7 +123,7 @@ This section documents decisions made explicitly through development prompts—n
 
 **Decision:** Replace "Premium Nail Artistry" with **"GelX Nails"** in site metadata and navigation branding.
 
-**Logo state (2026-10-27):** The owner supplied a pink `NAILS / By Gabs` PNG for current logo use. The untouched source is preserved under git-ignored `image-originals/branding/source/`. `public/branding/NailsByGabsLogo.png` is a cropped, metadata-free palette PNG used by the generated Open Graph/Twitter card; `NailsByGabsIcon.png` is the metadata-free 512px favicon, shortcut icon, and Apple touch icon. The main wordmark was tested as WebP, but Next's `ImageResponse` closed the social-image request when embedding the WebP data URI, so the compatible optimized PNG is retained. The desktop top-left navigation remains the text `NailsByGabs` wordmark at the owner's follow-up request.
+**Logo state (2026-10-27):** The owner supplied a pink `NAILS / By Gabs` PNG for current logo use. The untouched source is preserved under git-ignored `image-originals/branding/source/`. `public/branding/NailsByGabsLogo.png` is a cropped, metadata-free palette PNG used by the generated Open Graph/Twitter card; The favicon is a separate square "Logo G" mark (2026-10-28): a puffy light-pink G with a hot-pink outline and the logo's bow. It ships as `public/favicon.ico` (16/32/48px), `public/branding/NailsByGabsIcon.png` (512px), and `public/branding/NailsByGabsAppleIcon.png` (180px iPhone icon), all metadata-free. The wide wordmark was illegible at tab size. The main wordmark was tested as WebP, but Next's `ImageResponse` closed the social-image request when embedding the WebP data URI, so the compatible optimized PNG is retained. The desktop top-left navigation remains the text `NailsByGabs` wordmark at the owner's follow-up request.
 
 ### 3.8 Analytics requirements
 
@@ -297,7 +297,7 @@ NailsByGabs/
 │   ├── middleware.ts                # Supabase session refresh only (no route guards)
 │   └── types/
 ├── supabase/
-│   ├── migrations/                  # 001–018 SQL (manual apply in production)
+│   ├── migrations/                  # 001–019 SQL (manual apply in production)
 │   ├── config.toml                  # Local Supabase (CLI) settings
 │   ├── data/                        # Idempotent production data imports
 │   └── email-templates/             # Supabase auth email HTML (pasted into dashboard)
@@ -384,6 +384,13 @@ Signup trigger compares email to `app_config.owner_email` → assigns `owner` or
 
 After signup, users see a message to check email and verify before signing in. Auth emails go through Brevo SMTP configured in Supabase—not Resend.
 
+**Email links (2026-10-28).** The confirmation and reset templates (`supabase/email-templates/`, pasted into the Supabase dashboard) link to `/auth/confirm?token_hash=…&type=signup|recovery`. That route verifies the token with `verifyOtp`, so links work in **any** browser. The previous PKCE links only worked in the browser that requested the email, which broke owner-sent resets and sign-ups confirmed on another device. `/auth/callback` remains for older links.
+
+**Bot protection (2026-10-28).** Supabase CAPTCHA with Cloudflare Turnstile guards sign-up, sign-in, password reset, and verification resends.
+- `components/auth/turnstile-field.tsx` runs invisibly in most cases ("interaction-only"), resets after each submission, and shows an ad-blocker message if Cloudflare's script can't load.
+- Owner tools use the service role, which Supabase exempts.
+- Rollout: the site key in Vercel (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`) and a redeploy **before** enabling CAPTCHA in the Supabase dashboard with the secret key.
+
 ### Authorization style
 
 There are no middleware route guards. Every owner-only entry point calls a helper from `src/lib/auth.ts`:
@@ -407,7 +414,7 @@ Key columns: `start_at`, `end_at`, `status`, `booked_by`, `booked_name`, `locati
 
 | RPC | Purpose |
 |-----|---------|
-| `book_appointment_slot` | Client books open slot; logs analytics; resets reminder flag; rejects non-members on members-only slots more than 24h out (018) |
+| `book_appointment_slot` | Client books open slot; logs analytics; resets reminder flag; rejects non-members on members-only slots more than 24h out (018); max 3 upcoming bookings per client and notes ≤ 500 (019) |
 | `cancel_my_booking` | Client cancels; logs event; clears slot |
 | `release_appointment_slot` | Owner releases booking |
 | `get_taken_slots` | Read-only: other clients' upcoming bookings as times only (migration 013) |
@@ -432,7 +439,7 @@ Owner OAuth stores refresh token. Every slot mutation syncs create/update/delete
 
 ## 11. Database Design & Evolution
 
-Migrations **001–018** are applied manually in Supabase SQL Editor—no CI migration runner. Locally, `npx supabase start` applies them automatically. Production migrations 014–016 and the 40-row photo metadata export were confirmed applied without error on 2026-10-27. **017 and 018 are not yet applied in production** (the code tolerates their absence; run 017 first).
+Migrations **001–019** are applied manually in Supabase SQL Editor—no CI migration runner. Locally, `npx supabase start` applies them automatically. Production migrations 014–016 and the 40-row photo metadata export were confirmed applied without error on 2026-10-27. 017 and 018 were confirmed applied in production on 2026-10-28; **019 is pending in production**.
 
 | # | Owner-relevant change |
 |---|----------------------|
@@ -449,6 +456,7 @@ Migrations **001–018** are applied manually in Supabase SQL Editor—no CI mig
 | 016 | **Rename gallery tag**: replaces `Fun` with `Design` in saved metadata and updates the tag constraint |
 | 017 | **Cuticle oil + loyalty**: `cuticle_oil_scents` (public read, owner write), public `cuticle_oil_price` and `cuticle_oil_order_url` config keys (owner update; link https only), `profiles.loyalty_member` / `loyalty_member_since`, owner-only `set_loyalty_member()` RPC (returns true when newly added), and clients limited to `UPDATE (full_name)` on their profile |
 | 018 | **Members-only slots**: `appointment_slots.members_only`; `book_appointment_slot` rejects non-members until 24h before the start |
+| 019 | **Booking cap + length limits**: at most 3 upcoming site bookings per client (enforced in `book_appointment_slot` with a profile-row lock), notes ≤ 500 and names ≤ 60 (NOT VALID constraints; the signup trigger truncates names) |
 
 The production photo import is `supabase/data/portfolio_photos_2026-10-27.sql`. It idempotently upserts the owner's 40 reviewed rows after migrations 015 and 016.
 
@@ -572,18 +580,27 @@ Custom domain required updating `NEXT_PUBLIC_SITE_URL`, Supabase redirect URLs, 
 - The service role key is never exposed to the browser.
 - No personal contact data in source: the owner phone comes from `NEXT_PUBLIC_OWNER_PHONE`, and all `.env*` files are git-ignored.
 
+### Local attack suite
+
+`npm run security:attack` (`scripts/security/attack-local.mjs`) attacks the **local** stack as a signed-out visitor, a client, and a loyalty member.
+- It uses the public API key and the app routes, and reports PASS, FAIL, or GAP (a known, scheduled weakness).
+- It refuses non-local targets, creates and deletes its own fixtures, and only writes back current values to real rows.
+- It also fails if the API exposes a table or function it hasn't reviewed.
+
+Owner decisions on the remaining items are tracked in `AGENTS.md` §2.8: a booking cap of 3, sign-up-only CAPTCHA, length limits, an 8-character password with a special character, and headers later.
+
 ### Open security gaps (review of 2026-10-24)
 
 The review found these gaps; they are **not yet fixed**. Track fixes in `AGENTS.md`.
 
 | # | Severity | Issue | Recommended fix |
 |---|----------|-------|-----------------|
-| S1 | **Critical** | `npm audit` reports 5 advisories (1 critical, 4 high): `next` 15.5.19 (Server Actions DoS, cache confusion), `sharp` (libvips/libheif), `postcss`, `nanoid`, `source-map-js` | `npm audit fix`. All fixes stay within current majors (e.g. `next` 15.5.28) |
-| S2 | High → **partly fixed** | **HTML injection in booking emails.** Escaping was added on 2026-10-24 (`escapeHtml` in `notifications.ts`). Still open: `notes` and `full_name` have no length limit | Cap lengths in the `book_appointment_slot` RPC / signup trigger and in the Server Actions |
+| S1 | ~~Critical~~ **Fixed 2026-10-28** | `npm audit` reported 5 advisories (1 critical, 4 high): `next` 15.5.19 (Server Actions DoS), `sharp` (libvips/libheif), `postcss`, `nanoid`, `source-map-js` | `npm audit fix` brought `next` to 15.5.28; `overrides.next.postcss` ^8.5.32 replaces Next's pinned PostCSS; audit now reports 0 |
+| S2 | High → **Fixed 2026-10-28** | **HTML injection in booking emails.** Escaping was added 2026-10-24; length limits (notes 500, names 60) were added in migration 019 | Done |
 | S3 | Medium | **No security headers.** `next.config.ts` sets no CSP, HSTS, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy`, or `Permissions-Policy` | Add `headers()` in `next.config.ts` |
 | S4 | Medium | **Google OAuth `state` is the owner's user ID**, which is predictable rather than a per-request nonce. A login-CSRF could link an attacker's Google account and sync client names to it | Random nonce stored in an httpOnly cookie and compared on callback |
-| S5 | Medium | **Weak auth policy and no bot protection.** Minimum password length is 6; signup, login, and reset have no CAPTCHA | Raise to 8+ in Supabase and `updatePassword`, enable leaked-password protection, add Cloudflare Turnstile through Supabase Auth CAPTCHA |
-| S6 | Low | **Owner client actions trust form input.** `sendClientPasswordReset` and `sendClientVerificationEmail` take the email from the form instead of looking it up by `clientId` | Resolve the email server-side through `auth.admin.getUserById` |
+| S5 | Medium → **fixed in code 2026-10-28** | **Weak auth policy and no bot protection.** New passwords need 8+ characters and a special character (existing ones grandfathered). Turnstile CAPTCHA is built for sign-up, sign-in, and reset | Production: dashboard min password length 8; Turnstile rollout (site key, then redeploy, then enable CAPTCHA) |
+| S6 | ~~Low~~ **Fixed 2026-10-28** | Owner client actions took the email from the form | `resolveClientAccount()` looks the email up by `clientId` via the service role |
 | S7 | Low | **Raw error messages reach the UI.** Server Actions return Supabase `error.message` directly to the client | Map to friendly messages and log details server-side |
 | S8 | Low | **Non-constant-time cron secret comparison** | Use `crypto.timingSafeEqual` |
 | S9 | Low | **Google refresh token stored in plaintext** in `owner_integrations` (RLS owner-only) | Supabase Vault or app-level encryption |
@@ -594,7 +611,7 @@ The review found these gaps; they are **not yet fixed**. Track fixes in `AGENTS.
 
 ### Operational checklist
 
-1. Keep production migrations synchronized manually. Migrations 001–016 are applied; 014–016 and `supabase/data/portfolio_photos_2026-10-27.sql` were confirmed successful on 2026-10-27. **017 (cuticle oil + loyalty) and then 018 (members-only slots) are pending in production.** For a fresh environment, run migrations in order, then the photo export after 016. After 013, check the `pg_policies` query at the end of that file: any leftover `using (true)` read policy created in the dashboard undoes the restriction
+1. Keep production migrations synchronized manually. Migrations 001–018 are applied in production (019 pending); 014–016 and `supabase/data/portfolio_photos_2026-10-27.sql` were confirmed 2026-10-27, and 017 and 018 on 2026-10-28. For a fresh environment, run migrations in order, then the photo export after 016. After 013, check the `pg_policies` query at the end of that file: any leftover `using (true)` read policy created in the dashboard undoes the restriction
 2. Set real `owner_email` in `app_config`
 3. Configure Vercel env vars (see `.env.example`)
 4. Connect Google Calendar from owner account on `/book`

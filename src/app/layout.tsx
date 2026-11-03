@@ -44,10 +44,16 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   openGraph: defaultOpenGraph,
   twitter: defaultTwitter,
+  // "Logo G" mark. favicon.ico carries 16/32/48px versions for browser tabs;
+  // the 512px PNG is the sharp copy for high-DPI screens; the 180px one is the
+  // iPhone home-screen icon. Master art: image-originals/branding/.
   icons: {
-    icon: "/branding/NailsByGabsIcon.png",
-    shortcut: "/branding/NailsByGabsIcon.png",
-    apple: "/branding/NailsByGabsIcon.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/branding/NailsByGabsIcon.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: { url: "/branding/NailsByGabsAppleIcon.png", sizes: "180x180", type: "image/png" },
   },
 };
 

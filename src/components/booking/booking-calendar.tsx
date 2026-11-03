@@ -43,6 +43,7 @@ import {
 import { getLocationShortLabel } from "@/lib/appointment-locations";
 import { formatSlotRange, toLocalDatetimeInputValue } from "@/lib/dates";
 import { formatMembersOnlyOpensAt, isMembersOnlyActive } from "@/lib/members-only";
+import { BOOKING_NOTES_MAX, MAX_UPCOMING_BOOKINGS } from "@/lib/security-limits";
 import type { Profile, SlotWithBooker } from "@/types/database";
 
 type BookingCalendarProps = {
@@ -153,6 +154,10 @@ export function BookingCalendar({
   const myBookings = slots.filter(
     (s) => s.status === "booked" && s.booked_by === userId
   );
+  // `slots` only holds appointments that haven't ended, so these are all upcoming.
+  // The booking RPC enforces the same cap (migration 019).
+  const atBookingCap = !isOwner && myBookings.length >= MAX_UPCOMING_BOOKINGS;
+  const bookingCapMessage = `You have ${MAX_UPCOMING_BOOKINGS} upcoming appointments, the most you can book at once. You can book another after one of them.`;
 
   const [createState, createAction, createPending] = useActionState(
     async (_prev: { error?: string } | null, formData: FormData) => {
@@ -297,7 +302,7 @@ export function BookingCalendar({
 
   function handleSelectSlot(slot: SlotWithBooker) {
     setSelectedSlot(slot);
-    if (!isOwner && slot.status === "open" && !isLockedForMe(slot)) {
+    if (!isOwner && slot.status === "open" && !isLockedForMe(slot) && !atBookingCap) {
       openBookingFlow(slot);
     }
   }
@@ -306,7 +311,7 @@ export function BookingCalendar({
   const isMine = activeSlot?.booked_by === userId;
   const isOpen = activeSlot?.status === "open";
   const nextOpenSlot =
-    !isOwner && !bookTarget
+    !isOwner && !bookTarget && !atBookingCap
       ? slots.find((slot) => slot.status === "open" && !isLockedForMe(slot)) ?? null
       : null;
 
@@ -441,6 +446,11 @@ export function BookingCalendar({
             <CardDescription>
               Add any booking to your personal Google Calendar or download an .ics file.
             </CardDescription>
+            {atBookingCap && (
+              <p className="text-sm text-primary" role="status">
+                {bookingCapMessage}
+              </p>
+            )}
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {myBookings.map((slot) => (
@@ -584,7 +594,10 @@ export function BookingCalendar({
                   Edit
                 </Button>
               )}
-              {!isOwner && isOpen && !isLockedForMe(activeSlot) && (
+              {!isOwner && isOpen && !isLockedForMe(activeSlot) && atBookingCap && (
+                <p className="text-sm text-primary">{bookingCapMessage}</p>
+              )}
+              {!isOwner && isOpen && !isLockedForMe(activeSlot) && !atBookingCap && (
                 <Button size="sm" onClick={() => openBookingFlow(activeSlot)}>
                   Reserve
                 </Button>
@@ -670,7 +683,11 @@ export function BookingCalendar({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={4}
+                maxLength={BOOKING_NOTES_MAX}
               />
+              <p className="text-muted-foreground text-right text-xs">
+                {notes.length}/{BOOKING_NOTES_MAX}
+              </p>
             </div>
             {bookError && (
               <p className="text-sm text-primary" role="alert">
