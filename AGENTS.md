@@ -119,7 +119,8 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, build, and a non-blocking 
 | Design tokens (colors, radius, gradients, glows, slot colors) | `src/app/globals.css`: `:root` / `[data-theme="…"]` blocks, mapped into Tailwind through `@theme inline` |
 | Theme catalog (ids, labels, swatches) | `src/lib/themes.ts` (`THEME_IDS`, `THEME_CATALOG`) |
 | Active theme | DB rows `app_config.active_theme`, `theme_revert_at`, `theme_revert_to`, read by `getThemeState()` / `getActiveThemeId()` in `src/lib/theme.ts` and applied as `<html data-theme>` in `src/app/layout.tsx`. The owner writes them only through the `set_site_theme()` RPC. A due switch-back is applied on the next request by `apply_due_theme_revert()` (migration 014) |
-| Themes today | `cherry-studio` (default), `pearl`, `flower`, plus the seasonal `halloween` (dark). Adding a theme needs: a `[data-theme]` block in `globals.css`, a `THEME_IDS`/`THEME_CATALOG` entry (including the `email` palette, plus `seasonal` for holiday themes), **and a migration that adds the id to `public.is_site_theme()`** |
+| Themes today | `cherry-studio` (default), `pearl`, `flower`, plus the seasonal `halloween` (dark) and `thanksgiving` (light). Adding a theme needs: a `[data-theme]` block in `globals.css`, a `THEME_IDS`/`THEME_CATALOG` entry (including the `email` palette, plus `seasonal` for holiday themes), **and a migration that adds the id to `public.is_site_theme()`** |
+| Thanksgiving effects | `components/effects/thanksgiving.tsx`: `ThanksgivingScene`, one full-width layer behind the page, CSS-only, with the same stacking as `.halloween-pumpkins`. **Trees** (`public/effects/thanksgiving-tree.svg`): three on desktop and one centered on phones (owner-specified). Placement is in `.thanksgiving-spot-{left,main,right}` through `--tree-at`, `--tree-scale`, and `--tree-lift`: the main tree is off-center left at 41%, and the smaller side trees at 13% and 76% stand behind the ground's hills. **Ground** (`public/effects/thanksgiving-ground.svg`): a seamless tile with leaf piles that spans the page. **Leaves:** 12 inline SVGs (6 on the main tree, which are the only ones on phones) in boxes that match their tree, so they let go from its crown. They share a 60s loop, and their delays in the `LEAVES` array form three gusts with 5-6s pauses, so **keep each gust's leaves close together and the gaps at least 12s past the last leaf** or the pauses disappear. Fall distance comes from `--tree-box-height`, so leaves land on the ground at any size. Scene height follows window width, sits above the phone nav, and sits on the screen edge on auth pages via `:has(.auth-page-shell)`, keyed to that server-rendered shell because the nav only appears after hydration. **Readability:** text on the page can land on the trees, so it gets a background-colored halo and `.rhythm-copy` uses `--foreground` in this theme |
 | Seasonal effects | `components/effects/halloween.tsx`: `HalloweenPumpkins` (faint `public/effects/pumpkins.svg` tile drifting diagonally, first child of `SidebarInset`, z-index -1 on desktop and 0 on mobile, so it paints behind the page) and `HalloweenFog` (in front of the page, below the mobile nav). Under Halloween, `.page-gradient` is transparent so the pattern shows through. Styled in the Halloween section of `globals.css`. `.seasonal-title` (header `h1`, home intro `h2`) switches to Creepster (`--font-creepster`, `preload: false`) with no glow. All CSS-only and paused for `prefers-reduced-motion`. Bats were removed on 2026-10-27 at the user's request |
 | Fonts | `next/font/google` in `layout.tsx`: DM Sans (`--font-sans`) and Cormorant Garamond (`--font-serif`). `h1`–`h3` default to serif |
 | Motion tokens | `--ease-luxury`, `--ease-emphasis`, `--duration-*` in `@theme inline`. A `prefers-reduced-motion` block sits at the bottom of `globals.css` |
@@ -174,6 +175,8 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, build, and a non-blocking 
 - **`fixed` positioning on mobile:** the mobile page scrolls inside `.app-scroll-region` (not the window), and `PageMotion` leaves a transform on an ancestor. Do not use `position: fixed` for in-page UI. Use `sticky` or a flex sibling like `MobileBottomNav`. Most visitors arrive through Instagram's in-app browser, so test there.
 - **`npm install` warns about blocked install scripts** (`sharp`, `unrs-resolver`). Both work from prebuilt binaries, so the warning can be ignored.
 - **No route-level guards:** middleware only refreshes the session. Every new owner-only page, route, or Server Action must call `requireOwner()` or `getOwnerSession()` from `lib/auth.ts`.
+- **Google Fonts can briefly break the dev server.** On 2026-11-03 `next dev --turbopack` returned 500 on every page with `Module not found: Can't resolve '@vercel/turbopack-next/internal/font/google/font'` and `next/font/google queries have exactly one entry`. The CSS it had received used a `fonts.gstatic.com/l/font?kit=…&skey=…` URL, and the `&` breaks Turbopack's parser. Minutes later Google returned normal `/s/….woff2` URLs. The bad result stays until you stop the server, clear `.next`, and restart. `next build`'s font loader (`/\.(woff|woff2|eot|ttf|otf)$/.exec(url)[1]`) reads like it would also throw on that URL, so if a Vercel build fails on fonts, try redeploying first. That production case wasn't reproduced. Next 15.5.29 exists; whether it fixes this wasn't checked.
+- **The dev server can keep serving old code after edits.** On 2026-11-03 it served stale copies of `lib/themes.ts` and `globals.css` after they changed on disk. Symptoms: the browser and server disagreed about a new theme (a blank switch-back date, because the server's catalog lacked it), and CSS sizes that didn't change. If a result contradicts what's on disk, stop the server, clear `.next`, and restart before debugging.
 - **Stopping a background `npm run dev` from the agent tool can orphan the Next server** (`node …next/dist/server/lib/start-server.js`). The next start then silently moves to port 3001 while tests keep hitting the stale server on 3000. The symptom was a hydration mismatch where the SSR HTML lacked a just-edited change. Before restarting, check `netstat -ano | grep :3000`, stop the leftover node PIDs whose command line is this repo's `next`, and clear `.next` if a stale chunk persists.
 - **Migrations are manual.** Anything in `supabase/migrations/` must be pasted into the Supabase SQL Editor by a human. State in your entry whether yours has been applied.
 
@@ -182,7 +185,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, build, and a non-blocking 
 Local Supabase runs in Docker through the Supabase CLI (`npx supabase`). The CLI is not a project dependency, and there is no seed file yet.
 
 1. Start **Docker Desktop**. It does not start with Windows unless the user enables that.
-2. Run `npx supabase start` from the repo root. It applies `supabase/migrations/001–019` automatically.
+2. Run `npx supabase start` from the repo root. It applies `supabase/migrations/001–020` automatically. To apply a new migration without wiping local data, use `npx supabase migration up`, not `db reset`.
 3. Run `npm run dev` and open http://localhost:3000.
 4. Stop everything with `npx supabase stop`. Data persists between runs. To rebuild the database from migrations, run `npx supabase db reset`.
 
@@ -282,6 +285,96 @@ Open items and owner decisions: see `SECURITY_NOTES.private.md` (git-ignored).
 ## 3. Log
 
 <!-- Newest entries first. Use the template in §1.6. -->
+
+### [Claude 2] — 2026-11-03 15:06 EST — Thanksgiving theme revisions: full-width ground, three trees on desktop, readability
+
+**Commits:** uncommitted (the user commits).
+
+**Files touched:**
+- New: `public/effects/thanksgiving-ground.svg`
+- Edited: `public/effects/thanksgiving-tree.svg` (oval of ground removed, fallen leaves gathered around the roots), `src/components/effects/thanksgiving.tsx`, `src/app/globals.css`
+- Docs: `AGENTS.md` (§2.3, §2.5), `docs/PROJECT_ARCHITECTURE.md`
+
+**Technical explanation**
+
+*Intent, from the user's review of the 14:37 work:*
+1. Center the tree. A first attempt moved it only partway (66% on desktop, 54% on mobile), and the user asked for true centering.
+2. Add a ground across the full page with leaf piles.
+3. Keep one tree on phones, and on desktop use three: one off-center to the left, with the others to its left and right.
+
+*Mechanism:*
+- **Scene:** `.thanksgiving-scene` is now a full-width strip. `.thanksgiving-art` fades trees and ground as one group, and the leaves sit outside it at full strength.
+- **Ground:** a 1600×120 tile repeated across the page. Both ends of its hills match, with flat tangents, and piles are kept away from the ends, so there is no visible seam. It's scaled by `--tree-height`.
+- **Trees:** each tree and its leaf box share a `.thanksgiving-spot-*` class setting `--tree-at`, `--tree-scale`, and `--tree-lift`. The order is left tree, right tree, ground, main tree, so the side trees stand behind the hills. The right tree is mirrored so the two don't read as copies.
+- **Leaves:** each leaf has a `spot`. Desktop has 12 (at most 4 at once) and phones have 6 (at most 2). `--leaf-fall` now uses `--tree-box-height`, so leaves from smaller trees also land on the ground.
+
+*Decisions:*
+- Side trees are smaller (66% and 80%) because three full-size trees overlapped heavily.
+- After the third tree, About's body copy ran across two crowns and Services' heading sat on the main crown. So desktop `--tree-height` dropped from `min(84vh, 780px, 56vw)` to `min(74vh, 720px, 56vw)`, art opacity from 0.62 to 0.54, and `.rhythm-copy` uses `--foreground` in this theme. This was my call, not requested, and is easy to reverse.
+- Most of the main tree sits behind the cards on Services, because the cards fill the middle of the page.
+
+**Verification**
+- Browser suite: 83 passed, 0 failed, at 800, 1280, 1440, and 1920px wide plus 390px phones. Covers tree order and off-center placement, centered single tree on phones, side trees and their leaves off on phones, full-width ground, no sideways scrolling, tree position above the nav and on auth pages, and reduced motion.
+- One-second samples over a full 62s loop: pauses of 5, 5, and 6s on desktop. All 12 leaves land inside the ground strip and stay on screen, on desktop and phones.
+- Performance with a 4x slower CPU and the carousel running: no long frames on either size. Worst frame 34ms with or without the scene, 59-60 fps. An earlier fps comparison swung both ways between runs (60 vs 66 on phone, 65 vs 57 on desktop), so it was noise, and the check now uses long frames. Headless Chrome, **not a real phone**.
+- `npm run security:attack`: 100 passed, 0 failed, 1 known gap. Data unchanged.
+- `npm run typecheck`, `npm run lint`: clean. `npm run build`: passes; the only warning is the known supabase-js Edge warning.
+- Screenshots reviewed on Services, Book, and About at 1440px, and About on a phone. Other pages at the final tree size were checked by measurement only.
+
+**Open items / handoff**
+- Same production order as the 14:37 entry: deploy, run migration 020, then Gabs selects the theme on `/settings`. Check on a real phone in Instagram's browser once live.
+- Local `active_theme` stays on `thanksgiving`, switching back Dec 1.
+
+### [Claude 2] — 2026-11-03 14:37 EST — Thanksgiving seasonal theme: cartoon tree that drops leaves (migration 020)
+
+**Commits:** uncommitted (the user commits).
+
+**Files touched:**
+- New: `src/components/effects/thanksgiving.tsx`, `public/effects/thanksgiving-tree.svg`
+- UI: `src/app/layout.tsx`, `src/components/auth/auth-page-shell.tsx` (`auth-page-shell` class)
+- Styles: `src/app/globals.css` (token block and a Thanksgiving effects section)
+- Theme data: `src/lib/themes.ts`, `src/app/settings/actions.ts` (error message naming migration 020)
+- Data/DB: `supabase/migrations/020_thanksgiving_theme.sql` (applied: local only; **run it in production before selecting the theme**)
+- Docs: `AGENTS.md`, `docs/PROJECT_ARCHITECTURE.md`
+
+**Technical explanation**
+
+*Intent:* Gabs asked for a Thanksgiving theme: a background tree that periodically drops leaves, in fall colors, cartoonish like the Halloween pumpkins.
+
+*Mechanism:*
+- **Theme:** a light `[data-theme="thanksgiving"]` block (harvest cream, burnt orange, amber, bark brown), plus an email palette. All text/background pairs meet 4.5:1, and `--accent` is a deep amber because kickers use it as text.
+- **Scene:** `ThanksgivingScene` is a Server Component, animated only by CSS. The tree is a flat, outline-free SVG, about 20 KB (about 4 KB gzipped). The generator script is not committed; edit the SVG directly or redraw it.
+- **Leaves:** three flutter keyframes share a 60s loop. Each leaf falls for about 10s, rests on the ground, fades, and stays hidden until its next turn. They're hidden by default, so `prefers-reduced-motion` shows the tree with no leaf stuck in mid-air.
+- **Database:** migration 020 adds the id to `is_site_theme()`. The direct-update policy now calls that function, so the theme list lives in one place.
+
+*Decisions:*
+- A light theme, so the tree and text both read clearly.
+- Leaves stay behind the page, so they never cover text or block taps.
+- Default switch-back is Dec 1, because Thanksgiving's date moves (Nov 22-28) and that always covers the holiday weekend.
+- No new display font (Halloween's Creepster was a separate request).
+- The services cards are slightly translucent, so a faint ghost of the tree shows through. It's easy to read, so it was left as is.
+
+*Found by testing:*
+- The first 30s loop never had a moment with no leaves, so it read as constant rather than periodic. The fix was the 60s loop with grouped delays.
+- At split-screen widths the tree sat behind the heading, and the halo looked like a glow. The tree now follows window width, and the halo was tightened.
+- On phone auth pages the tree floated above a nav that isn't there.
+- The dev server served stale code twice; see §2.5.
+
+**Verification**
+- Real flow as the owner: `/settings` offers the card, the dialog defaults to `2026-12-01T00:00`, and turning it on stores the theme and schedule (switches back to Cherry Studio on Tue, Dec 1, 12:00 AM).
+- 62 one-second samples: gusts of at most 3 leaves with pauses of 5, 5, and 6s. All 8 fall and land at 879-884px in a 900px window.
+- Screenshots reviewed at 390, 800, 1280, 1440, and 1920px wide, on Portfolio, Services, Oil, About, Book, and login. No sideways scrolling at any size.
+- Phone: 5 leaves, the tree sits above the nav, doesn't move on scroll or during load, and can't block taps.
+- Reduced motion: the tree shows and leaves are hidden.
+- Performance at 390px with a 4x slower CPU and the carousel running: 60 fps with and without the scene, no long frames, worst frame 34ms vs 17ms. Measured in headless Chrome, **not on a real phone or Instagram's in-app browser**.
+- `npm run security:attack`: 100 passed, 0 failed, 1 known gap. Data unchanged.
+- `npm run typecheck`, `npm run lint`: clean. `npm run build`: passes; the only warning is the known supabase-js Edge warning.
+- Not re-tested after this work: the other themes' appearance, and a booking email in this palette.
+
+**Open items / handoff**
+- Local `active_theme` was left on `thanksgiving` so the user can see it, with a switch-back scheduled for Dec 1.
+- Production order: deploy, run migration 020, then Gabs selects the theme on `/settings`. Before 020 runs, selecting it shows an error naming the migration, and nothing else is affected.
+- Check it on a real phone in Instagram's in-app browser once it's live.
 
 ### [Claude 2] — 2026-11-03 13:58 EST — Moved sensitive notes out of the public docs
 

@@ -4,6 +4,7 @@ import { Cormorant_Garamond, Creepster, DM_Sans } from "next/font/google";
 
 import { DesktopNav } from "@/components/desktop-nav";
 import { HalloweenFog, HalloweenPumpkins } from "@/components/effects/halloween";
+import { ThanksgivingScene } from "@/components/effects/thanksgiving";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { PageMotion } from "@/components/page-motion";
 import { canSeeLoyalty, getSessionProfile } from "@/lib/auth";
@@ -74,6 +75,7 @@ export default async function RootLayout({
     getActiveThemeId(),
   ]);
   const isHalloween = activeThemeId === "halloween";
+  const isThanksgiving = activeThemeId === "thanksgiving";
   const isOwner = profile?.role === "owner";
   const showLoyalty = canSeeLoyalty(profile);
 
@@ -89,6 +91,7 @@ export default async function RootLayout({
           <main className="mobile-ambient-bg bg-background relative flex min-h-0 w-full flex-1 flex-col overflow-hidden md:overflow-visible">
             <DesktopNav isOwner={isOwner} isSignedIn={!!user} showLoyalty={showLoyalty} />
             {isHalloween && <HalloweenPumpkins />}
+            {isThanksgiving && <ThanksgivingScene />}
             <div className="app-scroll-region flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain md:overflow-visible">
               <PageMotion>{children}</PageMotion>
             </div>

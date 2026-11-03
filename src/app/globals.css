@@ -192,6 +192,44 @@
   --slot-binghamton-border: rgb(163 230 53 / 0.45);
 }
 
+[data-theme="thanksgiving"] {
+  /* Seasonal: harvest cream, burnt orange, golden amber, bark brown. Light, so
+     the tree reads clearly. --accent is a deep amber because kickers use it as
+     text; the brighter amber lives in the tree art. */
+  --background: #fff7ea;
+  --foreground: #3a2214;
+  --card: #fffbf3;
+  --card-foreground: #3a2214;
+  --primary: #b4491a;
+  --primary-foreground: #fffaf2;
+  --secondary: #fdeed8;
+  --secondary-foreground: #6b3410;
+  --muted: #f7ead6;
+  --muted-foreground: #6e4e36;
+  --accent: #95600d;
+  --accent-foreground: #fffaf2;
+  --destructive: #b91c1c;
+  --border: #ecd6b4;
+  --sidebar: #fff3e0;
+  --sidebar-foreground: #3a2214;
+  --sidebar-primary: #b4491a;
+  --sidebar-primary-foreground: #fffaf2;
+  --sidebar-accent: #fbe7c8;
+  --sidebar-accent-foreground: #6b3410;
+  --sidebar-border: #ecd6b4;
+  --sidebar-ring: #95600d;
+  --page-gradient-start: #fff7ea;
+  --page-gradient-mid: #fff1dc;
+  --page-gradient-end: #fdeacb;
+  --hero-glow-a: rgb(236 143 39 / 0.2);
+  --hero-glow-b: rgb(180 73 26 / 0.14);
+  --nav-glass: rgb(255 247 234 / 0.92);
+  --slot-webster-bg: rgb(236 143 39 / 0.16);
+  --slot-webster-border: rgb(180 73 26 / 0.5);
+  --slot-binghamton-bg: rgb(122 138 58 / 0.16);
+  --slot-binghamton-border: rgb(95 110 40 / 0.5);
+}
+
 @layer base {
   * {
     @apply border-border outline-sidebar-ring/50;
@@ -541,6 +579,195 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Thanksgiving effects (rendered by components/effects/thanksgiving.tsx only
+   while the thanksgiving theme is active). CSS-only so they never re-render React.
+   --------------------------------------------------------------------------- */
+
+/* Page sections are transparent so the tree shows behind them; cards, photos
+   and the header keep their own solid backgrounds. */
+[data-theme="thanksgiving"] .page-gradient {
+  background: transparent;
+}
+
+/* Text that sits directly on the page can land on top of the tree. A halo in
+   the background color keeps it readable, and is invisible everywhere else. */
+[data-theme="thanksgiving"] :is(.section-kicker, .rhythm-copy, .page-gradient h1, .page-gradient h2) {
+  text-shadow:
+    0 0 3px var(--background),
+    0 0 8px var(--background);
+}
+
+/* Body copy on the page uses the darker text color here, because it can sit on the trees. */
+[data-theme="thanksgiving"] .rhythm-copy {
+  color: var(--foreground);
+}
+
+/* A full-width strip along the bottom, entirely behind the content (same stacking
+   approach as .halloween-pumpkins). The ground spans the page. --tree-height follows
+   the window width too, so narrower windows keep everything in proportion. The tree
+   width keeps the art's 640:760 shape. */
+.thanksgiving-scene,
+.mobile-ambient-bg > .thanksgiving-scene {
+  --tree-height: min(74vh, 720px, 56vw);
+  --tree-width: calc(var(--tree-height) * 0.842);
+  --leaf-drift-scale: 1;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--tree-height);
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Faded as one group, so nothing shows through where the art overlaps. */
+.thanksgiving-art {
+  position: absolute;
+  inset: 0;
+  opacity: 0.54;
+}
+
+/* Seamless tile (public/effects/thanksgiving-ground.svg), scaled with the tree. */
+.thanksgiving-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--tree-height) * 0.14);
+  background: url("/effects/thanksgiving-ground.svg") left bottom / auto 100% repeat-x;
+}
+
+/* A tree and its leaves share a box, so leaves always let go from that tree's crown.
+   The spot classes below set where each box goes. */
+.thanksgiving-tree,
+.thanksgiving-leaves {
+  --tree-box-height: calc(var(--tree-height) * var(--tree-scale));
+  position: absolute;
+  bottom: var(--tree-lift);
+  left: calc(var(--tree-at) - var(--tree-width) * var(--tree-scale) / 2);
+  width: calc(var(--tree-width) * var(--tree-scale));
+  height: var(--tree-box-height);
+}
+
+.thanksgiving-tree {
+  background: url("/effects/thanksgiving-tree.svg") center bottom / contain no-repeat;
+}
+
+/* Desktop: the main tree sits off-center to the left, with a tree on each side of
+   it. The side trees are smaller and stand back behind the hills (--tree-lift raises
+   their bases, and the ground paints over them), which keeps them from crowding the
+   page. --tree-at is the middle of the tree, as a share of the page width. */
+.thanksgiving-spot-main {
+  --tree-at: 41%;
+  --tree-scale: 1;
+  --tree-lift: 0px;
+}
+
+.thanksgiving-spot-left {
+  --tree-at: 13%;
+  --tree-scale: 0.66;
+  --tree-lift: calc(var(--tree-height) * 0.035);
+}
+
+.thanksgiving-spot-right {
+  --tree-at: 76%;
+  --tree-scale: 0.8;
+  --tree-lift: calc(var(--tree-height) * 0.035);
+}
+
+/* Mirrored, so the two side trees don't read as copies. Leaves aren't flipped. */
+.thanksgiving-tree.thanksgiving-spot-right {
+  transform: scaleX(-1);
+}
+
+/* Phones: one centered tree. Text sits directly over it, so it's smaller and
+   fainter, and it stands above the bottom nav (a flex sibling, not an overlay). */
+@media (max-width: 767px) {
+  .mobile-ambient-bg > .thanksgiving-scene {
+    --tree-height: min(64vh, 118vw);
+    --leaf-drift-scale: 0.55;
+    z-index: 0;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Auth pages have no bottom nav, so the scene stands on the screen edge. Keyed
+     to the server-rendered shell: the nav itself only appears after hydration,
+     which would make the tree jump. */
+  .mobile-ambient-bg:has(.auth-page-shell) > .thanksgiving-scene {
+    bottom: 0;
+  }
+
+  .thanksgiving-art {
+    opacity: 0.4;
+  }
+
+  .thanksgiving-spot-main {
+    --tree-at: 50%;
+  }
+
+  .thanksgiving-spot-left,
+  .thanksgiving-spot-right {
+    display: none;
+  }
+}
+
+/* Each leaf takes about 10s to fall, early in a shared 60s loop, then rests on the
+   ground, fades, and stays hidden until its next turn. Their delays are grouped
+   into gusts with pauses between them, so leaves drop periodically. Hidden by
+   default, so nothing hangs in mid-air when motion is reduced. */
+.thanksgiving-leaf {
+  --leaf-fall: calc(var(--tree-box-height) * var(--leaf-fall-ratio));
+  --leaf-dx: calc(var(--leaf-drift) * var(--leaf-drift-scale));
+  position: absolute;
+  left: var(--leaf-left);
+  top: var(--leaf-top);
+  width: var(--leaf-size);
+  height: var(--leaf-size);
+  opacity: 0;
+  animation: var(--leaf-path) 60s ease-in-out var(--leaf-delay) infinite both;
+  will-change: transform, opacity;
+}
+
+@keyframes leaf-flutter-a {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  0.6% { opacity: 1; }
+  2.7% { transform: translate3d(calc(var(--leaf-dx) * 0.18), calc(var(--leaf-fall) * 0.15), 0) rotate(40deg); }
+  5.4% { transform: translate3d(calc(var(--leaf-dx) * 0.3), calc(var(--leaf-fall) * 0.32), 0) rotate(-20deg); }
+  8.1% { transform: translate3d(calc(var(--leaf-dx) * 0.52), calc(var(--leaf-fall) * 0.5), 0) rotate(55deg); }
+  10.8% { transform: translate3d(calc(var(--leaf-dx) * 0.62), calc(var(--leaf-fall) * 0.68), 0) rotate(-10deg); }
+  13.5% { transform: translate3d(calc(var(--leaf-dx) * 0.86), calc(var(--leaf-fall) * 0.86), 0) rotate(35deg); }
+  16%, 100% { transform: translate3d(var(--leaf-dx), var(--leaf-fall), 0) rotate(8deg); }
+  18.5% { opacity: 1; }
+  19.5%, 100% { opacity: 0; }
+}
+
+@keyframes leaf-flutter-b {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-20deg); }
+  0.6% { opacity: 1; }
+  2.7% { transform: translate3d(calc(var(--leaf-dx) * 0.1), calc(var(--leaf-fall) * 0.18), 0) rotate(-70deg); }
+  5.4% { transform: translate3d(calc(var(--leaf-dx) * 0.36), calc(var(--leaf-fall) * 0.34), 0) rotate(10deg); }
+  8.1% { transform: translate3d(calc(var(--leaf-dx) * 0.42), calc(var(--leaf-fall) * 0.52), 0) rotate(-60deg); }
+  10.8% { transform: translate3d(calc(var(--leaf-dx) * 0.72), calc(var(--leaf-fall) * 0.7), 0) rotate(20deg); }
+  13.5% { transform: translate3d(calc(var(--leaf-dx) * 0.78), calc(var(--leaf-fall) * 0.87), 0) rotate(-30deg); }
+  16%, 100% { transform: translate3d(var(--leaf-dx), var(--leaf-fall), 0) rotate(-6deg); }
+  18.5% { opacity: 1; }
+  19.5%, 100% { opacity: 0; }
+}
+
+@keyframes leaf-flutter-c {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(10deg); }
+  0.6% { opacity: 1; }
+  2.7% { transform: translate3d(calc(var(--leaf-dx) * 0.24), calc(var(--leaf-fall) * 0.16), 0) rotate(90deg); }
+  5.4% { transform: translate3d(calc(var(--leaf-dx) * 0.28), calc(var(--leaf-fall) * 0.35), 0) rotate(180deg); }
+  8.1% { transform: translate3d(calc(var(--leaf-dx) * 0.58), calc(var(--leaf-fall) * 0.5), 0) rotate(250deg); }
+  10.8% { transform: translate3d(calc(var(--leaf-dx) * 0.64), calc(var(--leaf-fall) * 0.7), 0) rotate(320deg); }
+  13.5% { transform: translate3d(calc(var(--leaf-dx) * 0.92), calc(var(--leaf-fall) * 0.85), 0) rotate(395deg); }
+  16%, 100% { transform: translate3d(var(--leaf-dx), var(--leaf-fall), 0) rotate(420deg); }
+  18.5% { opacity: 1; }
+  19.5%, 100% { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-portfolio-item,
@@ -558,6 +785,7 @@
   .profile-card {
     transform: none !important;
   }
+  .thanksgiving-leaf,
   .halloween-pumpkins,
   .mobile-ambient-bg > .halloween-pumpkins,
   .halloween-fog,

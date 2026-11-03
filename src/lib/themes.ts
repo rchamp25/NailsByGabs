@@ -1,5 +1,5 @@
-/** Keep in sync with public.is_site_theme() (migration 014). */
-export const THEME_IDS = ["cherry-studio", "pearl", "flower", "halloween"] as const;
+/** Keep in sync with public.is_site_theme() (latest in migration 020). */
+export const THEME_IDS = ["cherry-studio", "pearl", "flower", "halloween", "thanksgiving"] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
@@ -89,6 +89,22 @@ export const THEME_CATALOG: ThemeMeta[] = [
       accent: "#a3e635",
     },
     seasonal: { defaultRevertMonth: 11, defaultRevertDay: 1 },
+  },
+  {
+    id: "thanksgiving",
+    label: "Thanksgiving",
+    description: "Harvest cream, burnt orange, and golden amber, with a cartoon autumn tree dropping leaves.",
+    swatches: ["#fff7ea", "#b4491a", "#ec8f27", "#7a4a24"],
+    email: {
+      background: "#fff7ea",
+      text: "#3a2214",
+      muted: "#6e4e36",
+      primary: "#b4491a",
+      primaryText: "#fffaf2",
+      accent: "#95600d",
+    },
+    // Thanksgiving's date moves (Nov 22-28), so Dec 1 always covers the holiday weekend.
+    seasonal: { defaultRevertMonth: 12, defaultRevertDay: 1 },
   },
 ];
 

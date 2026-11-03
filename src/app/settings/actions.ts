@@ -18,6 +18,9 @@ function themeErrorMessage(error: { code?: string; message: string }): string {
   if (error.code === "PGRST202") {
     return "Theme scheduling needs database migration 014 (supabase/migrations/014_seasonal_theme_schedule.sql) applied in Supabase first.";
   }
+  if (error.message.includes("Invalid theme selection")) {
+    return "This theme needs database migration 020 (supabase/migrations/020_thanksgiving_theme.sql).";
+  }
   return error.message;
 }
 

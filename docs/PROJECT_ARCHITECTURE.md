@@ -191,7 +191,7 @@ This section documents decisions made explicitly through development prompts—n
 |---------|-------|-------------|
 | Analytics | `/analytics` | KPIs, revenue estimates, splits, trend charts |
 | Clients | `/clients` | Registered clients, verification status, auth helpers, loyalty membership toggle (welcome email on joining) |
-| Appearance | `/settings` | Live theme switching (cherry-studio, pearl, flower, seasonal halloween with scheduled switch-back) |
+| Appearance | `/settings` | Live theme switching (cherry-studio, pearl, flower, seasonal halloween and thanksgiving with scheduled switch-back) |
 | Photos | `/photos` | Review/confirm gallery tags, edit titles, pick carousel photos, reorder (migrations 015–016) |
 | Calendar admin | `/book` | Slot CRUD, Google Calendar connect, manual bookings |
 
@@ -297,7 +297,7 @@ NailsByGabs/
 │   ├── middleware.ts                # Supabase session refresh only (no route guards)
 │   └── types/
 ├── supabase/
-│   ├── migrations/                  # 001–019 SQL (manual apply in production)
+│   ├── migrations/                  # 001–020 SQL (manual apply in production)
 │   ├── config.toml                  # Local Supabase (CLI) settings
 │   ├── data/                        # Idempotent production data imports
 │   └── email-templates/             # Supabase auth email HTML (pasted into dashboard)
@@ -330,13 +330,18 @@ Owner-selectable themes in `/settings`, stored in `app_config.active_theme`, app
 - a faint jack-o'-lantern pattern (`public/effects/pumpkins.svg`) drifting diagonally behind all content, plus drifting fog in front (bats were removed 2026-10-27)
 - the Creepster font on page titles (no glow) and a softened orange (`#ef8a45`) with the slime-green accent kept vivid
 
-Selecting a seasonal theme opens a popup to schedule an automatic switch back. The default is the next Nov 1 at 12:00 AM Eastern, and the switch-back theme is the owner's current everyday theme.
+`thanksgiving` (migration 020) is a light seasonal theme with:
+- cartoon autumn trees (`public/effects/thanksgiving-tree.svg`) behind all content: three on desktop, with the main tree off-center to the left and a smaller tree on each side of it, and one centered on phones
+- a full-width ground with leaf piles (`public/effects/thanksgiving-ground.svg`), a seamless repeating tile
+- leaves that fall in small gusts with pauses between them, animated only by CSS (`components/effects/thanksgiving.tsx`, `.thanksgiving-*` in `globals.css`), and hidden for `prefers-reduced-motion`
+
+Selecting a seasonal theme opens a popup to schedule an automatic switch back. The default is midnight Eastern on the next Nov 1 for Halloween and Dec 1 for Thanksgiving, and the switch-back theme is the owner's current everyday theme.
 
 How it works:
 - **Writing:** `set_site_theme(p_theme, p_revert_at, p_revert_to)` (security definer, owner-only) validates and stores the theme and the `theme_revert_at` / `theme_revert_to` keys atomically.
 - **Switching back:** there is no cron. `getThemeState()` notices a due switch-back while rendering and calls `apply_due_theme_revert()`, which is safe for anonymous callers because it only acts once the time has passed. The switch therefore happens on the first page view after the scheduled time.
 
-- **Theme ids:** `cherry-studio` (default), `pearl`, `flower`, and seasonal `halloween` are defined in `src/lib/themes.ts`. Each one has a `[data-theme="…"]` token block in `globals.css`, and those tokens are mapped into Tailwind through `@theme inline`.
+- **Theme ids:** `cherry-studio` (default), `pearl`, `flower`, and seasonal `halloween` and `thanksgiving` are defined in `src/lib/themes.ts`. Each one has a `[data-theme="…"]` token block in `globals.css`, and those tokens are mapped into Tailwind through `@theme inline`.
 - **Visitor read path:** the public reads only `active_theme`, `theme_revert_at`, `theme_revert_to` and (since 017) `cuticle_oil_order_url` and `cuticle_oil_price`, via the "Anyone can read active theme" RLS policy. All other `app_config` keys are owner-only since migration 013.
 - **No OS-driven dark mode.** The unused Tailwind `dark` variant and `dark:` classes were removed on 2026-10-24. Halloween is intentionally dark only when the owner activates that site theme.
 - **Every color comes from theme tokens; nothing is hardcoded.** For example, the mobile header shadow (`.site-header-shadow`) is derived from `--accent`.
@@ -439,7 +444,7 @@ Owner OAuth stores refresh token. Every slot mutation syncs create/update/delete
 
 ## 11. Database Design & Evolution
 
-Migrations **001–019** are applied manually in Supabase SQL Editor—no CI migration runner. Locally, `npx supabase start` applies them automatically. Production migrations 014–016 and the 40-row photo metadata export were confirmed applied without error on 2026-10-27. 017 and 018 were confirmed applied in production on 2026-10-28; **019 is pending in production**.
+Migrations **001–020** are applied manually in Supabase SQL Editor—no CI migration runner. Locally, `npx supabase start` applies them automatically. Production migrations 014–016 and the 40-row photo metadata export were confirmed applied without error on 2026-10-27. 017 and 018 were confirmed applied in production on 2026-10-28; **019 is pending in production**.
 
 | # | Owner-relevant change |
 |---|----------------------|
@@ -457,6 +462,7 @@ Migrations **001–019** are applied manually in Supabase SQL Editor—no CI mig
 | 017 | **Cuticle oil + loyalty**: `cuticle_oil_scents` (public read, owner write), public `cuticle_oil_price` and `cuticle_oil_order_url` config keys (owner update; link https only), `profiles.loyalty_member` / `loyalty_member_since`, owner-only `set_loyalty_member()` RPC (returns true when newly added), and clients limited to `UPDATE (full_name)` on their profile |
 | 018 | **Members-only slots**: `appointment_slots.members_only`; `book_appointment_slot` rejects non-members until 24h before the start |
 | 019 | **Booking cap + length limits**: at most 3 upcoming site bookings per client (enforced in `book_appointment_slot` with a profile-row lock), notes ≤ 500 and names ≤ 60 (NOT VALID constraints; the signup trigger truncates names) |
+| 020 | **Thanksgiving theme**: `thanksgiving` allowed in `is_site_theme()`; the direct-update theme policy now calls that function |
 
 The production photo import is `supabase/data/portfolio_photos_2026-10-27.sql`. It idempotently upserts the owner's 40 reviewed rows after migrations 015 and 016.
 
@@ -624,7 +630,7 @@ A review on 2026-10-24 produced a security backlog. Fixed so far:
 There is no automated test suite. Verify changes with `npm run lint` (ESLint CLI, `eslint.config.mjs`), `npm run typecheck`, and `npm run build`, then check manually in `npm run dev`:
 
 - **Roles:** signed out, client, owner
-- **Themes:** all four, including Halloween effects and scheduled switch-back
+- **Themes:** all five, including seasonal effects and scheduled switch-back
 - **Widths:** mobile and desktop
 - **Browsers:** ideally Instagram's in-app browser, which is where most visitors arrive
 
@@ -907,7 +913,7 @@ Resolved on 2026-10-27:
 | Migrations | `supabase/migrations/001` … `016` |
 | Navigation | `src/lib/nav.ts`, `src/components/desktop-nav.tsx`, `src/components/mobile-bottom-nav.tsx` |
 | Gallery data & editor | `src/lib/portfolio.ts` (defaults), `src/lib/portfolio-photos.ts` (DB merge), `src/app/photos/*`, `src/components/photos/photo-manager.tsx` |
-| Seasonal theme | `src/lib/theme.ts`, `src/app/settings/actions.ts`, `src/components/settings/theme-picker.tsx`, `src/components/effects/halloween.tsx`, migration 014 |
+| Seasonal theme | `src/lib/theme.ts`, `src/app/settings/actions.ts`, `src/components/settings/theme-picker.tsx`, `src/components/effects/halloween.tsx`, `src/components/effects/thanksgiving.tsx`, migrations 014 and 020 |
 | RLS read model | `supabase/migrations/013_restrict_client_reads.sql`, `src/app/book/page.tsx` |
 | Theming | `src/app/globals.css`, `src/lib/themes.ts`, `src/lib/theme.ts`, `src/components/settings/theme-picker.tsx` |
 | Branding & share images | `public/branding/`, `src/app/layout.tsx`, `src/app/opengraph-image.tsx`, `src/app/twitter-image.tsx` |
