@@ -3,7 +3,12 @@
 import { revalidatePath } from "next/cache";
 
 import { getOwnerSession } from "@/lib/auth";
-import { CUTICLE_OIL_LIMITS, isValidOrderUrl } from "@/lib/cuticle-oil-limits";
+import {
+  CUTICLE_OIL_LIMITS,
+  CUTICLE_OIL_SALE_PERCENT,
+  isValidOrderUrl,
+  isValidSalePercent,
+} from "@/lib/cuticle-oil-limits";
 import { createClient } from "@/lib/supabase/server";
 
 export type CuticleOilActionState = {
@@ -151,4 +156,50 @@ export async function setCuticleOilOrderUrl(
   }
 
   return done(url ? "Order link saved." : "Order link removed.");
+}
+
+/**
+ * Sale on/off and percent off (migration 022). While it is on, every page
+ * shows the sale popup, so the whole site is revalidated, not just this page.
+ */
+export async function setCuticleOilSale(
+  _prev: CuticleOilActionState | null,
+  formData: FormData
+): Promise<CuticleOilActionState> {
+  if (!(await getOwnerSession())) return OWNER_ONLY;
+
+  const active = formData.get("saleActive") === "on";
+  const rawPercent = text(formData, "salePercent");
+  const percent = Number(rawPercent);
+  if (!/^\d+$/.test(rawPercent) || !isValidSalePercent(percent)) {
+    return {
+      error: `Percent off is a whole number from ${CUTICLE_OIL_SALE_PERCENT.min} to ${CUTICLE_OIL_SALE_PERCENT.max}.`,
+    };
+  }
+
+  const supabase = await createClient();
+  const missing = { error: "The sale needs database migration 022." };
+
+  // Percent first, so turning the sale on never shows the old percent.
+  const percentResult = await supabase
+    .from("app_config")
+    .update({ value: String(percent) })
+    .eq("key", "cuticle_oil_sale_percent")
+    .select("key");
+  if (percentResult.error) return failed(percentResult.error);
+  if (!percentResult.data?.length) return missing;
+
+  const activeResult = await supabase
+    .from("app_config")
+    .update({ value: active ? "true" : "false" })
+    .eq("key", "cuticle_oil_sale_active")
+    .select("key");
+  if (activeResult.error) return failed(activeResult.error);
+  if (!activeResult.data?.length) return missing;
+
+  revalidatePath("/", "layout");
+  return {
+    success: true,
+    message: active ? `Sale on: ${percent}% off.` : "Sale off.",
+  };
 }

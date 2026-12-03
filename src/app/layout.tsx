@@ -2,12 +2,15 @@ import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Creepster, DM_Sans } from "next/font/google";
 
+import { CuticleOilSalePopup } from "@/components/cuticle-oil/cuticle-oil-sale-popup";
 import { DesktopNav } from "@/components/desktop-nav";
+import { ChristmasScene, ChristmasSnow } from "@/components/effects/christmas";
 import { HalloweenFog, HalloweenPumpkins } from "@/components/effects/halloween";
 import { ThanksgivingScene } from "@/components/effects/thanksgiving";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { PageMotion } from "@/components/page-motion";
 import { canSeeLoyalty, getSessionProfile } from "@/lib/auth";
+import { getCuticleOilSale } from "@/lib/cuticle-oil";
 import { getActiveThemeId } from "@/lib/theme";
 import {
   defaultOpenGraph,
@@ -70,12 +73,14 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [{ user, profile }, activeThemeId] = await Promise.all([
+  const [{ user, profile }, activeThemeId, oilSale] = await Promise.all([
     getSessionProfile(),
     getActiveThemeId(),
+    getCuticleOilSale(),
   ]);
   const isHalloween = activeThemeId === "halloween";
   const isThanksgiving = activeThemeId === "thanksgiving";
+  const isChristmas = activeThemeId === "christmas";
   const isOwner = profile?.role === "owner";
   const showLoyalty = canSeeLoyalty(profile);
 
@@ -92,6 +97,9 @@ export default async function RootLayout({
             <DesktopNav isOwner={isOwner} isSignedIn={!!user} showLoyalty={showLoyalty} />
             {isHalloween && <HalloweenPumpkins />}
             {isThanksgiving && <ThanksgivingScene />}
+            {/* Snow after the scene, so flakes fall in front of the trees. */}
+            {isChristmas && <ChristmasScene />}
+            {isChristmas && <ChristmasSnow />}
             <div className="app-scroll-region flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain md:overflow-visible">
               <PageMotion>{children}</PageMotion>
             </div>
@@ -99,6 +107,8 @@ export default async function RootLayout({
             <MobileBottomNav isOwner={isOwner} showLoyalty={showLoyalty} />
           </main>
         </div>
+        {/* Not for the owner, who switches the sale on and off in the Cuticle Oil editor. */}
+        {oilSale.active && !isOwner && <CuticleOilSalePopup percent={oilSale.percent} />}
         {/* Visitor stats (Vercel dashboard). Not for the owner, so Gabs's own
             visits don't inflate the counts. */}
         {!isOwner && <Analytics />}

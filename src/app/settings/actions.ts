@@ -19,7 +19,8 @@ function themeErrorMessage(error: { code?: string; message: string }): string {
     return "Theme scheduling needs database migration 014 (supabase/migrations/014_seasonal_theme_schedule.sql) applied in Supabase first.";
   }
   if (error.message.includes("Invalid theme selection")) {
-    return "This theme needs database migration 020 (supabase/migrations/020_thanksgiving_theme.sql).";
+    // 021 lists every theme id and recreates 020's policy, so it covers 020 too.
+    return "This theme needs database migration 021 (supabase/migrations/021_christmas_theme.sql).";
   }
   return error.message;
 }

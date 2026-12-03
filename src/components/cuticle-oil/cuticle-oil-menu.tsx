@@ -2,8 +2,8 @@ import { ExternalLink } from "lucide-react";
 
 import { ScrollReveal } from "@/components/effects/scroll-reveal";
 import { Button } from "@/components/ui/button";
-import type { CuticleOilPage } from "@/lib/cuticle-oil";
-import { CUTICLE_OIL_SIZE } from "@/lib/cuticle-oil-limits";
+import type { CuticleOilPage, CuticleOilSale } from "@/lib/cuticle-oil";
+import { CUTICLE_OIL_SIZE, salePrice } from "@/lib/cuticle-oil-limits";
 import { cn } from "@/lib/utils";
 
 const cardClass =
@@ -32,8 +32,42 @@ export function CuticleOilOrderButton({ orderUrl }: { orderUrl: string }) {
   );
 }
 
+/**
+ * The price, or during a sale a "% off" badge with the old price crossed out
+ * next to the sale price. A price with no single number (e.g. "Ask me") keeps
+ * just the badge.
+ */
+function PriceDisplay({ price, sale }: { price: string; sale: CuticleOilSale }) {
+  if (!price) {
+    return <p className="text-muted-foreground mt-4 text-sm">Price coming soon.</p>;
+  }
+  if (!sale.active) {
+    return <p className="mt-4 font-serif text-5xl text-primary">{price}</p>;
+  }
+
+  const discounted = salePrice(price, sale.percent);
+  return (
+    <div className="mt-4 space-y-2">
+      <p className="inline-flex rounded-full bg-primary px-3 py-1 text-xs font-semibold tracking-wide text-primary-foreground uppercase">
+        {sale.percent}% off sale
+      </p>
+      {discounted ? (
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          <span className="font-serif text-5xl text-primary">{discounted}</span>
+          <s className="text-muted-foreground font-serif text-2xl decoration-1">
+            <span className="sr-only">Was </span>
+            {price}
+          </s>
+        </p>
+      ) : (
+        <p className="font-serif text-5xl text-primary">{price}</p>
+      )}
+    </div>
+  );
+}
+
 /** Visitor view of the cuticle oil page. */
-export function CuticleOilMenu({ scents, price, orderUrl, ready }: CuticleOilPage) {
+export function CuticleOilMenu({ scents, price, orderUrl, ready, sale }: CuticleOilPage) {
   if (!ready || scents.length === 0) {
     return (
       <p className="text-muted-foreground mx-auto w-full max-w-4xl rounded-xl border border-dashed p-8 text-center text-sm">
@@ -47,11 +81,7 @@ export function CuticleOilMenu({ scents, price, orderUrl, ready }: CuticleOilPag
       <ScrollReveal className={revealFill}>
         <section className={cardClass}>
           <h3 className={cardTitleClass}>Price</h3>
-          {price ? (
-            <p className="mt-4 font-serif text-5xl text-primary">{price}</p>
-          ) : (
-            <p className="text-muted-foreground mt-4 text-sm">Price coming soon.</p>
-          )}
+          <PriceDisplay price={price} sale={sale} />
           <p className="mt-2 font-medium text-foreground">{CUTICLE_OIL_SIZE}</p>
           <p className="text-muted-foreground mt-1 text-xs">Same price for every scent.</p>
         </section>

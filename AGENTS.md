@@ -51,6 +51,7 @@ Write it so another agent with no context can continue your work without reading
 | Claude 1 | 2026-10-24 | Codebase review; created this file |
 | Codex 1 | 2026-10-27 | Architecture reconciliation; production-state documentation |
 | Claude 2 | 2026-11-03 | Production Turnstile login incident diagnosis; local Docker setup on the new laptop |
+| Claude 3 | 2026-12-03 | Fresh-clone setup on a new machine; Christmas seasonal theme |
 
 ### 1.5 House rules
 
@@ -119,8 +120,9 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, build, and a non-blocking 
 | Design tokens (colors, radius, gradients, glows, slot colors) | `src/app/globals.css`: `:root` / `[data-theme="…"]` blocks, mapped into Tailwind through `@theme inline` |
 | Theme catalog (ids, labels, swatches) | `src/lib/themes.ts` (`THEME_IDS`, `THEME_CATALOG`) |
 | Active theme | DB rows `app_config.active_theme`, `theme_revert_at`, `theme_revert_to`, read by `getThemeState()` / `getActiveThemeId()` in `src/lib/theme.ts` and applied as `<html data-theme>` in `src/app/layout.tsx`. The owner writes them only through the `set_site_theme()` RPC. A due switch-back is applied on the next request by `apply_due_theme_revert()` (migration 014) |
-| Themes today | `cherry-studio` (default), `pearl`, `flower`, plus the seasonal `halloween` (dark) and `thanksgiving` (light). Adding a theme needs: a `[data-theme]` block in `globals.css`, a `THEME_IDS`/`THEME_CATALOG` entry (including the `email` palette, plus `seasonal` for holiday themes), **and a migration that adds the id to `public.is_site_theme()`** |
+| Themes today | `cherry-studio` (default), `pearl`, `flower`, plus the seasonal `halloween` (dark), `thanksgiving` (light) and `christmas` (light). Adding a theme needs: a `[data-theme]` block in `globals.css`, a `THEME_IDS`/`THEME_CATALOG` entry (including the `email` palette, plus `seasonal` for holiday themes), **and a migration that adds the id to `public.is_site_theme()`** |
 | Thanksgiving effects | `components/effects/thanksgiving.tsx`: `ThanksgivingScene`, one full-width layer behind the page, CSS-only, with the same stacking as `.halloween-pumpkins`. **Trees** (`public/effects/thanksgiving-tree.svg`): three on desktop and one centered on phones (owner-specified). Placement is in `.thanksgiving-spot-{left,main,right}` through `--tree-at`, `--tree-scale`, and `--tree-lift`: the main tree is off-center left at 41%, and the smaller side trees at 13% and 76% stand behind the ground's hills. **Ground** (`public/effects/thanksgiving-ground.svg`): a seamless tile with leaf piles that spans the page. **Leaves:** 12 inline SVGs (6 on the main tree, which are the only ones on phones) in boxes that match their tree, so they let go from its crown. They share a 60s loop, and their delays in the `LEAVES` array form three gusts with 5-6s pauses, so **keep each gust's leaves close together and the gaps at least 12s past the last leaf** or the pauses disappear. Fall distance comes from `--tree-box-height`, so leaves land on the ground at any size. Scene height follows window width, sits above the phone nav, and sits on the screen edge on auth pages via `:has(.auth-page-shell)`, keyed to that server-rendered shell because the nav only appears after hydration. **Readability:** text on the page can land on the trees, so it gets a background-colored halo and `.rhythm-copy` uses `--foreground` in this theme |
+| Christmas effects | `components/effects/christmas.tsx`, styled in the Christmas section of `globals.css`. `ChristmasScene` copies the Thanksgiving layout and sizes (`--tree-height`, `--tree-at`, `--tree-scale`, `--tree-lift`, same spots) without leaves: the decorated tree (`public/effects/christmas-tree.svg`, star, ornaments, garland, presents, and lights that twinkle through a CSS animation **inside the SVG**, with its own reduced-motion guard) at the main spot, and snowy pines (`christmas-pine.svg`) at the side spots, with the right one mirrored. **The trees are pink at Gabs's request.** Two reindeer (`christmas-reindeer.svg`, art faces left, nose glow animated inside the SVG) stand in front at `--deer-at` 25% (mirrored to face the tree) and 61%, sized `--deer-size` = 0.3 × `--tree-height`; phones show only the left one at 15%, at 0.22. The ground is `christmas-ground.svg` (same 1600x120 seamless edges as the Thanksgiving tile). `ChristmasSnow` is a second fixed layer over the whole window, also behind the page (pumpkin stacking), rendered after the scene so flakes pass in front of the trees: 20 flakes, 7 of them on phones (the others carry `.christmas-flake-wide`), each with its own fall loop and a sway on the inner `svg`, and negative delays so it is already snowing on load. Flakes are icy blue `#9fbad0`, because white disappears on the cream background. Their size is each flake's `size` × `--flake-scale` (on `.christmas-snow`, 1.6 since the user asked for bigger flakes), so change that one value to resize all the snow. Hidden entirely for `prefers-reduced-motion`. Same text halo and `.rhythm-copy` rule as Thanksgiving. The SVGs were generated by a one-off script (not in the repo); edit them directly |
 | Seasonal effects | `components/effects/halloween.tsx`: `HalloweenPumpkins` (faint `public/effects/pumpkins.svg` tile drifting diagonally, first child of `SidebarInset`, z-index -1 on desktop and 0 on mobile, so it paints behind the page) and `HalloweenFog` (in front of the page, below the mobile nav). Under Halloween, `.page-gradient` is transparent so the pattern shows through. Styled in the Halloween section of `globals.css`. `.seasonal-title` (header `h1`, home intro `h2`) switches to Creepster (`--font-creepster`, `preload: false`) with no glow. All CSS-only and paused for `prefers-reduced-motion`. Bats were removed on 2026-10-27 at the user's request |
 | Fonts | `next/font/google` in `layout.tsx`: DM Sans (`--font-sans`) and Cormorant Garamond (`--font-serif`). `h1`–`h3` default to serif |
 | Motion tokens | `--ease-luxury`, `--ease-emphasis`, `--duration-*` in `@theme inline`. A `prefers-reduced-motion` block sits at the bottom of `globals.css` |
@@ -285,6 +287,103 @@ Open items and owner decisions: see `SECURITY_NOTES.private.md` (git-ignored).
 ## 3. Log
 
 <!-- Newest entries first. Use the template in §1.6. -->
+
+### [Claude 3] — 2026-12-03 15:28 EST — Cuticle oil sale: owner switch, site-wide popup, sale price (migration 022)
+
+**Commits:** uncommitted (the user commits).
+**Files touched:**
+- Migration: `supabase/migrations/022_cuticle_oil_sale.sql` (new)
+- Data and rules: `src/lib/cuticle-oil.ts` (`CuticleOilSale`, `getCuticleOilSale`), `src/lib/cuticle-oil-limits.ts` (`CUTICLE_OIL_SALE_PERCENT`, `isValidSalePercent`, `salePrice`)
+- Action: `src/app/cuticle-oil/actions.ts` (`setCuticleOilSale`)
+- UI: `src/components/cuticle-oil/cuticle-oil-sale-popup.tsx` (new), `cuticle-oil-editor.tsx` (Sale card), `cuticle-oil-menu.tsx` (`PriceDisplay`), `src/app/layout.tsx`
+- Docs: `AGENTS.md` (this entry), `docs/PROJECT_ARCHITECTURE.md`
+
+**Technical explanation**
+
+*Intent:* the user asked for a closable popup announcing 25% off all cuticle oil. Their choices: Gabs turns it on and off herself and sets the percent; it shows once per visit; the Cuticle Oil page shows the sale price.
+
+*Mechanism:*
+- **Storage:** two new public `app_config` keys, `cuticle_oil_sale_active` (`'true'`/`'false'`, seeded `'false'`) and `cuticle_oil_sale_percent` (seeded `'25'`). Migration 022 recreates 017's two policies with the keys added. The owner update check accepts only `true`/`false` and a whole number 1–90 (a regex, so no cast can fail).
+- **Owner editor:** a Sale card under Price with a "Sale is on" checkbox and a percent box. `setCuticleOilSale` writes the percent first, then the switch, so turning a sale on never shows a stale percent. It revalidates the whole layout because the popup is on every page. An update that matches no row reports that migration 022 is missing, as the price action does for 017.
+- **Popup:** the root layout reads the sale with `getCuticleOilSale()` (React `cache`, never throws, treated as off before 022). It renders `CuticleOilSalePopup` only when the sale is on and the viewer is not the owner. The client component opens 1.2 s after load. Closing it with the X (44 px tap target), Escape, the overlay or the "Shop cuticle oil" link sets `sessionStorage["nbg-oil-sale-seen-<percent>"]`. Visiting `/cuticle-oil` also sets it. So it comes back only in a new tab or browser session, or when the percent changes. It never opens on `/cuticle-oil` or `/auth/*`.
+- **Sale price:** `salePrice()` takes the single number out of Gabs's free-text price (e.g. `$12` gives `$9.00` at 25%). With no single number (e.g. "Ask me"), the page shows only the "% off sale" badge next to the normal price. The old price is in `<s>` with "Was" for screen readers.
+
+**Verification**
+- `npx tsc --noEmit`: pass. `npm run lint`: pass.
+- Migration applied locally with `npx supabase migration up`. In a rolled-back transaction as a temporary owner: percent 30 and 90, switch `true` and price `$15` saved; percent 0 and 91 and switch `yes` were rejected by RLS; anon reads both sale keys.
+- Headless Edge with the sale on at 25% and three local test scents: `/` at 1440x900 shows the popup; `/cuticle-oil` shows no popup, the "25% off sale" badge, `$9.00`, and `$12` crossed out. The 390 px shot shows the popup (cropped by the known headless window issue).
+- Not checked in a browser: the owner Sale card (no local owner account; typecheck covers it) and the dismiss memory (simple sessionStorage logic).
+
+**Open items / handoff**
+- Production order: deploy, run migration 022, then Gabs ticks "Sale is on" on her Cuticle Oil page and saves. Until 022 runs, the site shows no sale and her Sale card asks for the migration.
+- Gabs doesn't see the popup while signed in; sign out or use a private window to preview it.
+- Local DB only: the sale is on and test scents Vanilla, Peppermint and Sugar Cookie were added.
+
+### [Claude 3] — 2026-12-03 15:25 EST — Christmas theme: pink trees and reindeer (Gabs's requests)
+
+**Commits:** uncommitted (the user commits).
+**Files touched:**
+- Art: `public/effects/christmas-tree.svg`, `public/effects/christmas-pine.svg` (recolored), `public/effects/christmas-reindeer.svg` (new)
+- UI: `src/components/effects/christmas.tsx`
+- Styles: `src/app/globals.css` (`.christmas-reindeer`, `.christmas-deer-*`, phone overrides)
+- Theme data: `src/lib/themes.ts` (description and swatches)
+- Docs: `AGENTS.md` (§2.3, this entry), `docs/PROJECT_ARCHITECTURE.md`
+
+**Technical explanation**
+
+*Intent:* Gabs asked for reindeer and pink Christmas trees. Follows up on the Claude 3 entry below (15:04).
+
+*Mechanism:*
+- **Pink trees:** tiers are `#e07ba0` with a `#b84f78` shadow and a `#f3a9c4` light side, and the pines are `#d9739b` / `#b05276` with their white snow kept. Red ornaments became a deeper cranberry `#a3192a` and one became white, so they still stand out on pink. Gold garland, lights and presents are unchanged.
+- **Reindeer:** a cartoon side view, Rudolph-style, with a red collar and gold bell. The nose has a soft glow circle that pulses through CSS inside the SVG, with a reduced-motion guard there too. The reindeer sit inside `.christmas-art`, after the main tree, so they share the scene's fade and stand in front of the trees.
+- **Bigger snow (user follow-up request):** a new `--flake-scale: 1.6` on `.christmas-snow` multiplies every flake's width and height. Sway distance is unchanged.
+- **Theme tokens and the email palette are unchanged**, since only the art was asked about. The settings card's swatches now show the pink (`#e07ba0`) instead of the gold.
+
+**Verification**
+- `npm run typecheck`: pass. `npm run lint`: pass.
+- Local site in headless Edge: `/` at 1440x900 shows both reindeer facing the pink tree. `/auth/login` at 390x844 shows one reindeer at the tree's foot.
+- The dev server served stale markup until it was stopped, `.next` was cleared and it was restarted, as in the §2.5 note.
+
+**Open items / handoff**
+- Same production order as the 15:04 entry (migration 021 first).
+
+### [Claude 3] — 2026-12-03 15:04 EST — Christmas seasonal theme: decorated tree, snowy pines, falling snow (migration 021)
+
+**Commits:** uncommitted (the user commits).
+**Files touched:**
+- UI: `src/components/effects/christmas.tsx` (new), `src/app/layout.tsx`
+- Styles: `src/app/globals.css` (`[data-theme="christmas"]` tokens; Christmas effects section; reduced-motion block)
+- Art: `public/effects/christmas-tree.svg`, `public/effects/christmas-pine.svg`, `public/effects/christmas-ground.svg` (all new)
+- Theme data: `src/lib/themes.ts`, `src/app/settings/actions.ts` (error message now names migration 021)
+- Data/DB: `supabase/migrations/021_christmas_theme.sql` (applied: local only, through `npx supabase start`; **run it in production before selecting the theme**)
+- Docs: `AGENTS.md` (roster, §2.3, this entry), `docs/PROJECT_ARCHITECTURE.md`
+
+**Technical explanation**
+
+*Intent:* the user asked for a Christmas theme similar to the other seasonal themes. They picked a light, snowy-day look (over a dark night version) and a default switch-back of Jan 2, to cover New Year's.
+
+*Mechanism:*
+- **Theme:** a light `[data-theme="christmas"]` block with snowy cream `#fbf7f1`, cranberry `#b3202e` (primary), pine green `#1d6b43` (accent, used as kicker text) and gold in the art, plus a matching `email` palette. Contrast checked: every text/background pair is 5.9:1 or better (fg/bg 13.9, primary-foreground on primary 6.4, accent on bg 6.1, muted-foreground on bg 7.1).
+- **Catalog:** `THEME_IDS`/`THEME_CATALOG` gain `christmas` with `seasonal: { 1, 2 }`. The settings page already rolls a past date into next year, so turning it on in December defaults to Jan 2 of the next year.
+- **Scene and snow:** see the "Christmas effects" row in §2.3. The layout reuses the Thanksgiving numbers on purpose, so both seasonal scenes sit the same way over the page.
+- **Database:** migration 021 adds the id to `is_site_theme()` and recreates 020's direct-update policy, so 021 alone is enough even where 020 was never run. `themeErrorMessage` now points at 021.
+
+*Decisions:*
+- Snow is a separate full-window layer instead of falling from the tree, so it reads as weather and fills the screen above the trees.
+- The twinkle lives inside the tree SVG (CSS animation in an SVG used as a background image runs in Chrome, Safari and Firefox), which keeps the markup to a few divs. Its `@media (prefers-reduced-motion)` guard is inside the SVG too.
+- No special title font, unlike Halloween's Creepster (Thanksgiving has none either). Easy to add later through `.seasonal-title`.
+
+**Verification**
+- `npm run typecheck`: pass
+- `npm run lint`: pass
+- `npm run build` (placeholder Supabase env): pass
+- Visual: the local site (`npm run dev` against local Supabase, `active_theme` set to `christmas` by SQL) was screenshotted in headless Edge: `/` at 1440x900, and `/` and `/auth/login` at 390x844. The tree and pines sit faded behind the content, snow is visible, the phone tree stands above the bottom nav and on the screen edge on the login page, and the text halo keeps copy over the trees readable.
+- Machine setup in the same session (no tracked files): Git, GitHub CLI, Docker Desktop, WSL2 and Python installed; `%USERPROFILE%\.wslconfig` recreated with `memory=4GB`; `npx supabase start` applied 001-021; `.env.local` generated as in §2.6; `supabase/data/portfolio_photos_2026-10-27.sql` loaded (40 rows). Local `active_theme` is left on `christmas`, with no switch-back scheduled.
+
+**Open items / handoff**
+- Production order: deploy, run migration 021 in the Supabase SQL Editor, then Gabs selects Christmas on `/settings`. Before 021 runs, selecting it shows an error naming the migration, and nothing else is affected.
+- Check on the real site once local Supabase runs: owner flow on `/settings`, the phone layout above the bottom nav, auth pages, and a booking email in this palette.
+- If the site is still on Thanksgiving, its Dec 1 switch-back may already have fired. Selecting Christmas replaces any schedule anyway.
 
 ### [Claude 2] — 2026-11-03 15:06 EST — Thanksgiving theme revisions: full-width ground, three trees on desktop, readability
 

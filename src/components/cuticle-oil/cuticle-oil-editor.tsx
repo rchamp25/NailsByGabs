@@ -7,14 +7,20 @@ import {
   deleteCuticleOilScent,
   setCuticleOilOrderUrl,
   setCuticleOilPrice,
+  setCuticleOilSale,
   updateCuticleOilScent,
   type CuticleOilActionState,
 } from "@/app/cuticle-oil/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { CuticleOilPage, CuticleOilScent } from "@/lib/cuticle-oil";
-import { CUTICLE_OIL_LIMITS, CUTICLE_OIL_SIZE } from "@/lib/cuticle-oil-limits";
+import type { CuticleOilPage, CuticleOilSale, CuticleOilScent } from "@/lib/cuticle-oil";
+import {
+  CUTICLE_OIL_LIMITS,
+  CUTICLE_OIL_SALE_PERCENT,
+  CUTICLE_OIL_SIZE,
+  salePrice,
+} from "@/lib/cuticle-oil-limits";
 
 type Action = (
   prev: CuticleOilActionState | null,
@@ -138,6 +144,68 @@ function PriceForm({ price }: { price: string }) {
   );
 }
 
+function SaleForm({ sale, price }: { sale: CuticleOilSale; price: string }) {
+  const [state, formAction, pending] = useActionState<CuticleOilActionState | null, FormData>(
+    setCuticleOilSale,
+    null
+  );
+
+  if (!sale.ready) {
+    return (
+      <p className="text-muted-foreground mt-4 text-sm">
+        Run <code className="text-xs">022_cuticle_oil_sale.sql</code> in Supabase to turn on
+        sales.
+      </p>
+    );
+  }
+
+  const example = salePrice(price, sale.percent);
+
+  return (
+    <form action={formAction} className="mt-4 space-y-3">
+      <label className="flex min-h-9 items-center gap-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          name="saleActive"
+          defaultChecked={sale.active}
+          className="size-4 accent-[var(--primary)]"
+        />
+        Sale is on
+      </label>
+      <div className="space-y-1">
+        <Label htmlFor="cuticle-oil-sale-percent" className="text-xs">
+          Percent off
+        </Label>
+        <div className="flex items-center gap-2">
+          <Input
+            id="cuticle-oil-sale-percent"
+            name="salePercent"
+            type="number"
+            inputMode="numeric"
+            min={CUTICLE_OIL_SALE_PERCENT.min}
+            max={CUTICLE_OIL_SALE_PERCENT.max}
+            step={1}
+            defaultValue={sale.percent}
+            required
+            className="max-w-24"
+          />
+          <span className="text-sm">%</span>
+        </div>
+        <p className="text-muted-foreground text-xs">
+          While the sale is on, visitors see a sale popup once per visit, and this page shows
+          the sale price{example ? ` (${price} → ${example} at ${sale.percent}% off)` : ""}.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : "Save sale"}
+        </Button>
+        <ActionMessage state={state} />
+      </div>
+    </form>
+  );
+}
+
 function ScentRow({ scent }: { scent: CuticleOilScent }) {
   const [state, formAction, pending] = useActionState<CuticleOilActionState | null, FormData>(
     updateCuticleOilScent,
@@ -212,7 +280,7 @@ function AddScentForm() {
 }
 
 /** Owner view of /cuticle-oil: the same cards as visitors see, editable in place. */
-export function CuticleOilEditor({ scents, price, orderUrl, ready }: CuticleOilPage) {
+export function CuticleOilEditor({ scents, price, orderUrl, ready, sale }: CuticleOilPage) {
   if (!ready) {
     return (
       <p className="text-muted-foreground mx-auto w-full max-w-4xl rounded-xl border border-dashed p-8 text-center text-sm">
@@ -229,11 +297,18 @@ export function CuticleOilEditor({ scents, price, orderUrl, ready }: CuticleOilP
         private window) to see the visitor view.
       </p>
 
-      {/* Sized to its one field rather than stretched to the Scents list. */}
-      <section className={`${cardClass} md:self-start`}>
-        <h3 className={cardTitleClass}>Price</h3>
-        <PriceForm price={price} />
-      </section>
+      {/* Sized to their fields rather than stretched to the Scents list. */}
+      <div className="space-y-6 md:self-start">
+        <section className={cardClass}>
+          <h3 className={cardTitleClass}>Price</h3>
+          <PriceForm price={price} />
+        </section>
+
+        <section className={cardClass}>
+          <h3 className={cardTitleClass}>Sale</h3>
+          <SaleForm sale={sale} price={price} />
+        </section>
+      </div>
 
       <section className={cardClass}>
         <h3 className={cardTitleClass}>Scents</h3>

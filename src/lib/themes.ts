@@ -1,5 +1,5 @@
-/** Keep in sync with public.is_site_theme() (latest in migration 020). */
-export const THEME_IDS = ["cherry-studio", "pearl", "flower", "halloween", "thanksgiving"] as const;
+/** Keep in sync with public.is_site_theme() (latest in migration 021). */
+export const THEME_IDS = ["cherry-studio", "pearl", "flower", "halloween", "thanksgiving", "christmas"] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
@@ -105,6 +105,22 @@ export const THEME_CATALOG: ThemeMeta[] = [
     },
     // Thanksgiving's date moves (Nov 22-28), so Dec 1 always covers the holiday weekend.
     seasonal: { defaultRevertMonth: 12, defaultRevertDay: 1 },
+  },
+  {
+    id: "christmas",
+    label: "Christmas",
+    description: "Snowy cream, cranberry red, and pine green, with pink Christmas trees, reindeer, and falling snow.",
+    swatches: ["#fbf7f1", "#b3202e", "#e07ba0", "#1d6b43"],
+    email: {
+      background: "#fbf7f1",
+      text: "#1f2a22",
+      muted: "#3e5a48",
+      primary: "#b3202e",
+      primaryText: "#fffaf5",
+      accent: "#1d6b43",
+    },
+    // Jan 2 covers Christmas and New Year's.
+    seasonal: { defaultRevertMonth: 1, defaultRevertDay: 2 },
   },
 ];
 

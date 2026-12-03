@@ -180,7 +180,7 @@ This section documents decisions made explicitly through development prompts—n
 |---------|-------|-------------|
 | Portfolio | `/` | Tag-filtered nail art gallery: short intro + Book button (no hero), featured carousel, masonry grid, lightbox |
 | Services & Pricing | `/services` | DB-backed GelX menu; owner edits prices/notes |
-| Cuticle Oil | `/cuticle-oil` | Scents (sold-out marked), one price for the single 30 ml size, and an "Order now" button to Gabs's Google Form ("Ordering opens soon" until she sets it). The owner edits everything inline on the page (migration 017) |
+| Cuticle Oil | `/cuticle-oil` | Scents (sold-out marked), one price for the single 30 ml size, and an "Order now" button to Gabs's Google Form ("Ordering opens soon" until she sets it). The owner edits everything inline on the page (migration 017). During a sale (owner switch and percent, migration 022) the price shows a "% off sale" badge, the sale price and the old price crossed out, and every other page except `/auth/*` opens a closable sale popup once per browser session (`cuticle-oil-sale-popup.tsx`, not shown to the owner) |
 | About | `/about` | Bio, contact, social links |
 | Book Appointment | `/book` | Auth-gated calendar |
 | Loyalty | `/loyalty` | **Members only** (`profiles.loyalty_member`, set by Gabs; the owner can always view). Others are redirected to `/`. Shows Gabs's punch card design (`public/loyalty/LoyaltyPunchCard.webp`) and the perks as fixed text: punch card (every 9th punch 15% off), 20% off for the 20th birthday (Instagram DM coupon), members-only booking times |
@@ -191,7 +191,7 @@ This section documents decisions made explicitly through development prompts—n
 |---------|-------|-------------|
 | Analytics | `/analytics` | KPIs, revenue estimates, splits, trend charts |
 | Clients | `/clients` | Registered clients, verification status, auth helpers, loyalty membership toggle (welcome email on joining) |
-| Appearance | `/settings` | Live theme switching (cherry-studio, pearl, flower, seasonal halloween and thanksgiving with scheduled switch-back) |
+| Appearance | `/settings` | Live theme switching (cherry-studio, pearl, flower, seasonal halloween, thanksgiving and christmas with scheduled switch-back) |
 | Photos | `/photos` | Review/confirm gallery tags, edit titles, pick carousel photos, reorder (migrations 015–016) |
 | Calendar admin | `/book` | Slot CRUD, Google Calendar connect, manual bookings |
 
@@ -335,14 +335,20 @@ Owner-selectable themes in `/settings`, stored in `app_config.active_theme`, app
 - a full-width ground with leaf piles (`public/effects/thanksgiving-ground.svg`), a seamless repeating tile
 - leaves that fall in small gusts with pauses between them, animated only by CSS (`components/effects/thanksgiving.tsx`, `.thanksgiving-*` in `globals.css`), and hidden for `prefers-reduced-motion`
 
-Selecting a seasonal theme opens a popup to schedule an automatic switch back. The default is midnight Eastern on the next Nov 1 for Halloween and Dec 1 for Thanksgiving, and the switch-back theme is the owner's current everyday theme.
+`christmas` (migration 021) is a light seasonal theme laid out like Thanksgiving:
+- a pink decorated tree with a star, ornaments, garland, presents and twinkling lights (`public/effects/christmas-tree.svg`) between two smaller pink snowy pines (`christmas-pine.svg`) on desktop, and the decorated tree alone on phones. The pink trees were the owner's request. The twinkle is a CSS animation inside the SVG, with its own `prefers-reduced-motion` guard
+- reindeer (`christmas-reindeer.svg`, red nose with a glow that pulses inside the SVG), one on each side of the decorated tree facing it, and one on phones (requested by the owner)
+- a full-width snowy ground (`public/effects/christmas-ground.svg`), a seamless repeating tile
+- snow falling over the whole window behind the page, in a soft icy blue so it shows on the cream background (`components/effects/christmas.tsx`, `.christmas-*` in `globals.css`). Fewer flakes on phones, and none for `prefers-reduced-motion`
+
+Selecting a seasonal theme opens a popup to schedule an automatic switch back. The default is midnight Eastern on the next Nov 1 for Halloween, Dec 1 for Thanksgiving and Jan 2 for Christmas, and the switch-back theme is the owner's current everyday theme.
 
 How it works:
 - **Writing:** `set_site_theme(p_theme, p_revert_at, p_revert_to)` (security definer, owner-only) validates and stores the theme and the `theme_revert_at` / `theme_revert_to` keys atomically.
 - **Switching back:** there is no cron. `getThemeState()` notices a due switch-back while rendering and calls `apply_due_theme_revert()`, which is safe for anonymous callers because it only acts once the time has passed. The switch therefore happens on the first page view after the scheduled time.
 
-- **Theme ids:** `cherry-studio` (default), `pearl`, `flower`, and seasonal `halloween` and `thanksgiving` are defined in `src/lib/themes.ts`. Each one has a `[data-theme="…"]` token block in `globals.css`, and those tokens are mapped into Tailwind through `@theme inline`.
-- **Visitor read path:** the public reads only `active_theme`, `theme_revert_at`, `theme_revert_to` and (since 017) `cuticle_oil_order_url` and `cuticle_oil_price`, via the "Anyone can read active theme" RLS policy. All other `app_config` keys are owner-only since migration 013.
+- **Theme ids:** `cherry-studio` (default), `pearl`, `flower`, and seasonal `halloween`, `thanksgiving` and `christmas` are defined in `src/lib/themes.ts`. Each one has a `[data-theme="…"]` token block in `globals.css`, and those tokens are mapped into Tailwind through `@theme inline`.
+- **Visitor read path:** the public reads only `active_theme`, `theme_revert_at`, `theme_revert_to` (since 017) `cuticle_oil_order_url` and `cuticle_oil_price`, and (since 022) `cuticle_oil_sale_active` and `cuticle_oil_sale_percent`, via the "Anyone can read active theme" RLS policy. All other `app_config` keys are owner-only since migration 013.
 - **No OS-driven dark mode.** The unused Tailwind `dark` variant and `dark:` classes were removed on 2026-10-24. Halloween is intentionally dark only when the owner activates that site theme.
 - **Every color comes from theme tokens; nothing is hardcoded.** For example, the mobile header shadow (`.site-header-shadow`) is derived from `--accent`.
 
@@ -378,7 +384,7 @@ Signup trigger compares email to `app_config.owner_email` → assigns `owner` or
 | `profiles` | Own row only; may **update only `full_name`** (column grant, migration 017) | All rows (via `is_owner()`); loyalty flag only through `set_loyalty_member()` |
 | `appointment_slots` | Open slots + own bookings | All rows |
 | `get_taken_slots()` RPC | Other clients' upcoming bookings as **id, times, location only** (no name/notes) | — |
-| `app_config` | `active_theme`, `theme_revert_at`, `theme_revert_to` (014), `cuticle_oil_order_url`, `cuticle_oil_price` (017) only | All keys; updates the two cuticle oil keys (link https only) |
+| `app_config` | `active_theme`, `theme_revert_at`, `theme_revert_to` (014), `cuticle_oil_order_url`, `cuticle_oil_price` (017), `cuticle_oil_sale_active`, `cuticle_oil_sale_percent` (022) only | All keys; updates the four cuticle oil keys (link https only; sale switch `true`/`false`; percent 1–90) |
 | `cuticle_oil_scents` | All rows (public, also anon) | All rows; insert/update/delete (migration 017) |
 | `portfolio_photos` | All rows (public gallery metadata) | All rows; insert/update/delete (migration 015) |
 | `booking_events` | Nothing | All rows |
@@ -463,6 +469,8 @@ Migrations **001–020** are applied manually in Supabase SQL Editor—no CI mig
 | 018 | **Members-only slots**: `appointment_slots.members_only`; `book_appointment_slot` rejects non-members until 24h before the start |
 | 019 | **Booking cap + length limits**: at most 3 upcoming site bookings per client (enforced in `book_appointment_slot` with a profile-row lock), notes ≤ 500 and names ≤ 60 (NOT VALID constraints; the signup trigger truncates names) |
 | 020 | **Thanksgiving theme**: `thanksgiving` allowed in `is_site_theme()`; the direct-update theme policy now calls that function |
+| 021 | **Christmas theme**: `christmas` allowed in `is_site_theme()`; recreates 020's direct-update theme policy, so it also covers 020 where that was never run |
+| 022 | **Cuticle oil sale**: public `cuticle_oil_sale_active` (seeded `false`) and `cuticle_oil_sale_percent` (seeded `25`) config keys; recreates 017's public-read and owner-update `app_config` policies with them added (switch `true`/`false`, percent a whole number 1–90) |
 
 The production photo import is `supabase/data/portfolio_photos_2026-10-27.sql`. It idempotently upserts the owner's 40 reviewed rows after migrations 015 and 016.
 
@@ -913,7 +921,7 @@ Resolved on 2026-10-27:
 | Migrations | `supabase/migrations/001` … `016` |
 | Navigation | `src/lib/nav.ts`, `src/components/desktop-nav.tsx`, `src/components/mobile-bottom-nav.tsx` |
 | Gallery data & editor | `src/lib/portfolio.ts` (defaults), `src/lib/portfolio-photos.ts` (DB merge), `src/app/photos/*`, `src/components/photos/photo-manager.tsx` |
-| Seasonal theme | `src/lib/theme.ts`, `src/app/settings/actions.ts`, `src/components/settings/theme-picker.tsx`, `src/components/effects/halloween.tsx`, `src/components/effects/thanksgiving.tsx`, migrations 014 and 020 |
+| Seasonal theme | `src/lib/theme.ts`, `src/app/settings/actions.ts`, `src/components/settings/theme-picker.tsx`, `src/components/effects/halloween.tsx`, `src/components/effects/thanksgiving.tsx`, `src/components/effects/christmas.tsx`, migrations 014, 020 and 021 |
 | RLS read model | `supabase/migrations/013_restrict_client_reads.sql`, `src/app/book/page.tsx` |
 | Theming | `src/app/globals.css`, `src/lib/themes.ts`, `src/lib/theme.ts`, `src/components/settings/theme-picker.tsx` |
 | Branding & share images | `public/branding/`, `src/app/layout.tsx`, `src/app/opengraph-image.tsx`, `src/app/twitter-image.tsx` |

@@ -1,0 +1,23 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'>
+<style>.n{animation:glow 3s ease-in-out infinite}@keyframes glow{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.n{animation:none}}</style>
+<ellipse cx='165' cy='276' rx='92' ry='9' fill='#c9d9e5'/>
+<rect x='125' y='180' width='14' height='86' rx='7' fill='#714627'/><rect x='124' y='258' width='16' height='14' rx='4' fill='#4a2c17'/>
+<rect x='211' y='180' width='14' height='86' rx='7' fill='#714627'/><rect x='210' y='258' width='16' height='14' rx='4' fill='#4a2c17'/>
+<g fill='none' stroke='#a07448' stroke-width='7' stroke-linecap='round'><path d='M70 66C62 44 54 32 40 22'/><path d='M64 48C54 46 46 48 40 56'/><path d='M56 36C54 26 56 18 60 12'/></g>
+<ellipse cx='236' cy='150' rx='14' ry='10' fill='#d1a676' transform='rotate(-25 236 150)'/>
+<ellipse cx='170' cy='172' rx='74' ry='42' fill='#8a5a34'/>
+<ellipse cx='160' cy='194' rx='50' ry='15' fill='#d1a676'/>
+<rect x='109' y='186' width='14' height='80' rx='7' fill='#8a5a34'/><rect x='108' y='258' width='16' height='14' rx='4' fill='#4a2c17'/>
+<rect x='193' y='186' width='14' height='80' rx='7' fill='#8a5a34'/><rect x='192' y='258' width='16' height='14' rx='4' fill='#4a2c17'/>
+<path d='M96 160C88 140 80 116 76 96L108 86C114 108 122 128 132 146Z' fill='#8a5a34'/>
+<ellipse cx='78' cy='86' rx='34' ry='25' fill='#8a5a34' transform='rotate(-12 78 86)'/>
+<ellipse cx='50' cy='100' rx='24' ry='17' fill='#d1a676' transform='rotate(-12 50 100)'/>
+<ellipse cx='108' cy='70' rx='16' ry='8' fill='#8a5a34' transform='rotate(-28 108 70)'/><ellipse cx='108' cy='70' rx='10' ry='4' fill='#d1a676' transform='rotate(-28 108 70)'/>
+<g fill='none' stroke='#b98a5e' stroke-width='8' stroke-linecap='round'><path d='M90 62C88 40 98 22 116 10'/><path d='M94 42C82 34 72 32 62 34'/><path d='M104 26C114 20 124 22 132 28'/><path d='M110 18C110 12 113 8 118 5'/></g>
+<circle cx='82' cy='78' r='5.5' fill='#2b1a10'/><circle cx='80.5' cy='76.5' r='1.8' fill='#fff'/>
+<path d='M40 112Q48 118 58 114' fill='none' stroke='#5a3518' stroke-width='2.5' stroke-linecap='round'/>
+<circle class='n' cx='28' cy='96' r='20' fill='#ff5a5f' opacity='.45'/>
+<circle cx='28' cy='96' r='12' fill='#d62f3a'/><circle cx='24' cy='92' r='3.5' fill='#fff' opacity='.75'/>
+<path d='M94 140Q114 152 136 142' fill='none' stroke='#b3202e' stroke-width='11' stroke-linecap='round'/>
+<circle cx='114' cy='158' r='9' fill='#e3b23c'/><circle cx='111' cy='155' r='2.5' fill='#fff' opacity='.7'/><path d='M108 162H120' stroke='#a37a1e' stroke-width='2'/>
+</svg>
