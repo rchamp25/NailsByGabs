@@ -89,23 +89,33 @@ export default async function RootLayout({
       <body
         className={`${dmSans.variable} ${cormorant.variable} ${creepster.variable} app-body antialiased`}
       >
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:ring-2 focus:ring-primary"
+        >
+          Skip to main content
+        </a>
         {/* Mobile: a fixed-height column where only .app-scroll-region
             scrolls, so the bottom nav stays pinned (incl. Instagram's
             in-app browser). Desktop: normal window scrolling. */}
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden md:h-auto md:min-h-svh md:overflow-visible">
-          <main className="mobile-ambient-bg bg-background relative flex min-h-0 w-full flex-1 flex-col overflow-hidden md:overflow-visible">
+          <div className="mobile-ambient-bg bg-background relative flex min-h-0 w-full flex-1 flex-col overflow-hidden md:overflow-visible">
             <DesktopNav isOwner={isOwner} isSignedIn={!!user} showLoyalty={showLoyalty} />
             {isHalloween && <HalloweenPumpkins />}
             {isThanksgiving && <ThanksgivingScene />}
             {/* Snow after the scene, so flakes fall in front of the trees. */}
             {isChristmas && <ChristmasScene />}
             {isChristmas && <ChristmasSnow />}
-            <div className="app-scroll-region flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain md:overflow-visible">
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="app-scroll-region flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none md:overflow-visible"
+            >
               <PageMotion>{children}</PageMotion>
-            </div>
+            </main>
             {isHalloween && <HalloweenFog />}
             <MobileBottomNav isOwner={isOwner} showLoyalty={showLoyalty} />
-          </main>
+          </div>
         </div>
         {/* Not for the owner, who switches the sale on and off in the Cuticle Oil editor. */}
         {oilSale.active && !isOwner && <CuticleOilSalePopup percent={oilSale.percent} />}

@@ -14,9 +14,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-/** Pages where the popup never opens: the sale page itself, and sign-in. */
+/**
+ * Pages where the popup never opens: the sale page itself, sign-in, and
+ * booking (its own dialogs would fight a timed popup's focus trap). Only
+ * /cuticle-oil also marks the sale as seen; /book does not.
+ */
 function isQuietPath(pathname: string): boolean {
-  return pathname.startsWith("/cuticle-oil") || pathname.startsWith("/auth");
+  return (
+    pathname.startsWith("/cuticle-oil") ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/book")
+  );
 }
 
 /**
@@ -50,6 +58,19 @@ export function CuticleOilSalePopup({ percent }: { percent: number }) {
     return () => window.clearTimeout(timer);
   }, [pathname, storageKey]);
 
+  // The window doesn't scroll on phones; only .app-scroll-region does. Lock it
+  // while the popup is open, then restore whatever inline value it had.
+  useEffect(() => {
+    if (!open) return;
+    const region = document.querySelector<HTMLElement>(".app-scroll-region");
+    if (!region) return;
+    const previous = region.style.overflow;
+    region.style.overflow = "hidden";
+    return () => {
+      region.style.overflow = previous;
+    };
+  }, [open]);
+
   function handleOpenChange(next: boolean) {
     setOpen(next);
     if (!next) {
@@ -65,29 +86,36 @@ export function CuticleOilSalePopup({ percent }: { percent: number }) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="gap-5 rounded-2xl border-accent/40 bg-card px-6 pt-8 pb-6 text-center sm:max-w-md"
+        className="max-h-[calc(100dvh-2rem)] gap-0 overflow-hidden rounded-2xl border-accent/40 bg-card p-0 text-center sm:max-w-md"
       >
-        {/* A full-size tap target for the X, rather than the dialog's small default. */}
-        <DialogClose className="ring-ring text-muted-foreground hover:text-foreground absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-full transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:outline-hidden">
+        {/*
+          A full-size tap target for the X, rather than the dialog's small default.
+          It sits outside the scrolling wrapper below, so it stays put on short
+          screens. The top offset keeps it clear of a notch when the card fills
+          the visible area (the card sits 1rem below the top edge then).
+        */}
+        <DialogClose className="ring-ring text-muted-foreground hover:text-foreground absolute top-[max(0.5rem,calc(env(safe-area-inset-top)_-_1rem))] right-2 z-10 inline-flex size-11 items-center justify-center rounded-full transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:outline-hidden">
           <XIcon className="size-5" aria-hidden />
           <span className="sr-only">Close</span>
         </DialogClose>
 
-        <Sparkles className="text-accent mx-auto size-8" aria-hidden />
-        <div className="space-y-2">
-          <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">Sale</p>
-          <DialogTitle className="font-serif text-4xl leading-tight text-primary">
-            {percent}% off all cuticle oil
-          </DialogTitle>
-          <DialogDescription className="text-base">
-            Every scent is {percent}% off for a limited time.
-          </DialogDescription>
+        <div className="grid max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto overscroll-contain px-6 pt-8 pb-6">
+          <Sparkles className="text-accent mx-auto size-8" aria-hidden />
+          <div className="space-y-2">
+            <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">Sale</p>
+            <DialogTitle className="font-serif text-4xl leading-tight text-primary">
+              {percent}% off all cuticle oil
+            </DialogTitle>
+            <DialogDescription className="text-base">
+              Every scent is {percent}% off for a limited time.
+            </DialogDescription>
+          </div>
+          <Button asChild size="lg" className="mx-auto rounded-full px-8">
+            <Link href="/cuticle-oil" onClick={() => handleOpenChange(false)}>
+              Shop cuticle oil
+            </Link>
+          </Button>
         </div>
-        <Button asChild size="lg" className="mx-auto rounded-full px-8">
-          <Link href="/cuticle-oil" onClick={() => handleOpenChange(false)}>
-            Shop cuticle oil
-          </Link>
-        </Button>
       </DialogContent>
     </Dialog>
   );

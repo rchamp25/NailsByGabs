@@ -29,6 +29,9 @@ const AXIS_LOCK_RATIO = 1.15;
  * the widest viewport (8 x 296px). Far cheaper than a full second copy.
  */
 const LOOP_CLONES = 8;
+/** Inset so the ring stays inside overflow-hidden ancestors. */
+const INSET_FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-primary";
 
 type DragIntent = "none" | "pending" | "horizontal" | "vertical";
 
@@ -42,12 +45,17 @@ const CarouselCard = memo(function CarouselCard({
   image,
   index,
   priority,
+  isClone,
+  still = false,
   onOpen,
 }: {
   image: PortfolioImage;
   /** Index into the real (un-cloned) images list. */
   index: number;
   priority?: boolean;
+  /** Loop duplicate: hidden from screen readers and Tab. A stable boolean, so the card stays memoized. */
+  isClone: boolean;
+  still?: boolean;
   onOpen: (index: number) => void;
 }) {
   return (
@@ -57,7 +65,9 @@ const CarouselCard = memo(function CarouselCard({
       data-carousel-index={index}
       draggable={false}
       aria-label={`View ${image.title} full screen`}
-      className="motion-card relative aspect-[4/5] w-[min(78vw,280px)] shrink-0 overflow-hidden rounded-2xl border border-border/60 text-left"
+      aria-hidden={isClone ? true : undefined}
+      tabIndex={isClone ? -1 : undefined}
+      className={`${still ? "" : "motion-card "}relative aspect-[4/5] w-[min(78vw,280px)] shrink-0 overflow-hidden rounded-2xl border border-border/60 text-left ${INSET_FOCUS_RING}`}
       onClick={() => onOpen(index)}
     >
       <Image
@@ -67,7 +77,7 @@ const CarouselCard = memo(function CarouselCard({
         sizes="280px"
         priority={priority}
         draggable={false}
-        className="pointer-events-none object-cover transition-transform duration-500 ease-emphasis hover:scale-[1.03]"
+        className={`pointer-events-none object-cover${still ? "" : " transition-transform duration-500 ease-emphasis hover:scale-[1.03]"}`}
         style={{ objectPosition: image.focal }}
       />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-4">
@@ -76,6 +86,53 @@ const CarouselCard = memo(function CarouselCard({
     </button>
   );
 });
+
+function ReducedMotionViewer({
+  images,
+  onOpen,
+}: PortfolioFeaturedCarouselProps & {
+  onOpen: (index: number) => void;
+}) {
+  const [position, setPosition] = useState(0);
+  const count = images.length;
+  const index = position % count;
+
+  function step(direction: -1 | 1) {
+    setPosition((current) => (current % count + direction + count) % count);
+  }
+
+  return (
+    <div className="hidden flex-col items-center gap-3 pb-2 motion-reduce:flex">
+      <div className="flex items-center gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-11 transition-none active:scale-none"
+          onClick={() => step(-1)}
+          aria-label="Previous photo"
+        >
+          <ChevronLeft className="size-4" />
+        </Button>
+        <span aria-live="polite" className="text-muted-foreground text-sm tabular-nums">
+          <span aria-hidden="true">{index + 1} / {count}</span>
+          <span className="sr-only">Photo {index + 1} of {count}</span>
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-11 transition-none active:scale-none"
+          onClick={() => step(1)}
+          aria-label="Next photo"
+        >
+          <ChevronRight className="size-4" />
+        </Button>
+      </div>
+      <CarouselCard image={images[index]} index={index} isClone={false} still onOpen={onOpen} />
+    </div>
+  );
+}
 
 /**
  * Auto-scrolling, draggable, infinite carousel.
@@ -332,7 +389,7 @@ export function PortfolioFeaturedCarousel({
             Every set
           </h3>
         </div>
-        <div className="hidden gap-2 sm:flex">
+        <div className="hidden gap-2 sm:motion-safe:flex">
           <Button
             type="button"
             variant="outline"
@@ -356,7 +413,7 @@ export function PortfolioFeaturedCarousel({
 
       <div
         ref={viewportRef}
-        className="carousel-drag-viewport overflow-hidden pb-2 sm:select-auto"
+        className="carousel-drag-viewport overflow-hidden pb-2 sm:select-auto motion-reduce:hidden"
         style={{ touchAction: "pan-y pinch-zoom" }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -370,11 +427,14 @@ export function PortfolioFeaturedCarousel({
               image={image}
               index={position % images.length}
               priority={position < 4}
+              isClone={position >= images.length}
               onOpen={openFromCard}
             />
           ))}
         </div>
       </div>
+
+      <ReducedMotionViewer images={images} onOpen={setLightboxIndex} />
 
       <PortfolioLightbox images={images} index={lightboxIndex} onIndexChange={setLightboxIndex} />
     </section>

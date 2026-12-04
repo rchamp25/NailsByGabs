@@ -6,10 +6,16 @@ import { getSessionProfile } from "@/lib/auth";
 export async function SiteHeader({
   title,
   actions,
+  showSignIn = true,
 }: {
   title: string;
   /** Extra controls shown at the right of the header on all screen sizes. */
   actions?: React.ReactNode;
+  /**
+   * The signed-out "Sign in" link. Auth pages turn it off: their title already
+   * says where you are, and their forms link to sign in themselves.
+   */
+  showSignIn?: boolean;
 }) {
   const { profile } = await getSessionProfile();
 
@@ -25,17 +31,19 @@ export async function SiteHeader({
       {actions}
       <div className="flex shrink-0 items-center gap-2">
         {!profile ? (
-          <Link
-            href="/auth/login"
-            className="text-sm font-medium text-primary hover:text-accent"
-          >
-            Sign in
-          </Link>
+          showSignIn && (
+            <Link
+              href="/auth/login"
+              className="-mr-3 inline-flex min-h-11 items-center justify-center rounded-md px-3 text-sm font-medium text-primary transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-hidden"
+            >
+              Sign in
+            </Link>
+          )
         ) : (
           <form action={signOut}>
             <button
               type="submit"
-              className="text-muted-foreground text-xs font-medium hover:text-primary"
+              className="text-muted-foreground -mr-3 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-3 text-xs font-medium transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-hidden"
             >
               Sign out
             </button>

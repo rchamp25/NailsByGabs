@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 
 import { isNavItemActive, type NavItem } from "@/lib/nav";
@@ -33,6 +33,8 @@ export function OwnerMenu({
 }: OwnerMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
   const active = items.some((item) => isNavItemActive(item.href, pathname));
 
   useEffect(() => {
@@ -45,7 +47,10 @@ export function OwnerMenu({
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -58,30 +63,30 @@ export function OwnerMenu({
   return (
     <div ref={rootRef} className={className}>
       <button
+        ref={triggerRef}
         type="button"
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
         className={triggerClassName({ active, open })}
       >
         {trigger({ active, open })}
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          className={cn(
-            "bg-background absolute z-50 w-48 overflow-hidden rounded-2xl border border-accent/30 py-1 shadow-lg",
-            panelClassName
-          )}
-        >
-          {items.map((item) => {
-            const itemActive = isNavItemActive(item.href, pathname);
-            return (
+      <ul
+        id={panelId}
+        hidden={!open}
+        className={cn(
+          "bg-background absolute z-50 w-48 overflow-hidden rounded-2xl border border-accent/30 py-1 shadow-lg",
+          panelClassName
+        )}
+      >
+        {items.map((item) => {
+          const itemActive = isNavItemActive(item.href, pathname);
+          return (
+            <li key={item.href}>
               <Link
-                key={item.href}
                 href={item.href}
-                role="menuitem"
                 aria-current={itemActive ? "page" : undefined}
                 onClick={() => setOpen(false)}
                 className={cn(
@@ -92,10 +97,10 @@ export function OwnerMenu({
                 <item.icon className={cn("size-4", itemActive && "text-accent")} aria-hidden />
                 {item.label}
               </Link>
-            );
-          })}
-        </div>
-      )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

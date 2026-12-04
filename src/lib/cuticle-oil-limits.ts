@@ -22,7 +22,8 @@ export function isValidSalePercent(value: number): boolean {
  * case only the "% off" badge is shown.
  */
 export function salePrice(price: string, percent: number): string | null {
-  const numbers = price.match(/\d+(?:\.\d+)?/g);
+  // Also matches a leading decimal point ("$.99"), so it isn't read as 99.
+  const numbers = price.match(/\d*\.\d+|\d+/g);
   if (!numbers || numbers.length !== 1) return null;
   const amount = Number(numbers[0]);
   if (!Number.isFinite(amount) || amount <= 0) return null;

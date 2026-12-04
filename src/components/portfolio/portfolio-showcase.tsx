@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 export function PortfolioShowcase({ images }: { images: PortfolioImage[] }) {
   const [activeTag, setActiveTag] = useState<PortfolioTag>("All");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
 
   const filtered = useMemo(
     () =>
@@ -35,13 +36,24 @@ export function PortfolioShowcase({ images }: { images: PortfolioImage[] }) {
               type="button"
               variant={activeTag === tag ? "default" : "outline"}
               size="sm"
-              className="shrink-0 rounded-full"
+              className="min-h-11 shrink-0 rounded-full sm:min-h-8"
               aria-pressed={activeTag === tag}
               onClick={() => {
                 // Clicking the active filter again clears it; "All" is a no-op.
                 if (tag === "All" && activeTag === "All") return;
-                setActiveTag(tag === activeTag ? "All" : tag);
+                const nextTag = tag === activeTag ? "All" : tag;
+                setActiveTag(nextTag);
                 setActiveIndex(null);
+                const count =
+                  nextTag === "All"
+                    ? images.length
+                    : images.filter((item) => item.tags.includes(nextTag)).length;
+                const noun = count === 1 ? "photo" : "photos";
+                setStatusMessage(
+                  nextTag === "All"
+                    ? `Showing ${count} ${noun}`
+                    : `Showing ${count} ${noun} in ${nextTag}`
+                );
               }}
             >
               {tag}
@@ -49,6 +61,10 @@ export function PortfolioShowcase({ images }: { images: PortfolioImage[] }) {
           ))}
         </div>
       </ScrollReveal>
+
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {statusMessage}
+      </p>
 
       <div className="columns-2 gap-4 md:columns-3 lg:gap-5">
         {filtered.map((image, index) => (
@@ -82,7 +98,8 @@ function PortfolioMasonryTile({
     <button
       type="button"
       onClick={onOpen}
-      className="motion-card group relative block w-full overflow-hidden rounded-2xl border border-border/60 text-left"
+      aria-label={`View ${image.title} full screen`}
+      className="motion-card group relative block w-full overflow-hidden rounded-2xl border border-border/60 text-left focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-primary"
     >
       <div className={cn("relative w-full", tall ? "aspect-[4/5]" : "aspect-square")}>
         <Image
@@ -96,7 +113,7 @@ function PortfolioMasonryTile({
         />
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 via-black/15 to-transparent p-3">
-        <span className="text-sm font-medium text-white drop-shadow-sm">
+        <span aria-hidden="true" className="text-sm font-medium text-white drop-shadow-sm">
           {image.title}
         </span>
       </div>

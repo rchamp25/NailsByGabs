@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CalendarDays, CheckCircle2, Crown, Lock, Pencil, Sparkles, Trash2, Undo2 } from "lucide-react";
 
@@ -64,6 +65,17 @@ export function BookingCalendar({
   const isOwner = profile.role === "owner";
   const isMember = profile.loyalty_member === true;
   const router = useRouter();
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const [bookingBarContainer, setBookingBarContainer] = useState<Element | null>(null);
+
+  useEffect(() => {
+    if (isOwner) return;
+
+    // ScrollReveal clips its children. Mount the sticky bar in the page column
+    // so it sticks to the app scroll region above the mobile nav.
+    setBookingBarContainer(calendarRef.current?.closest(".page-gradient") ?? null);
+  }, [isOwner]);
+
   const [pending, startTransition] = useTransition();
   const [selectedSlot, setSelectedSlot] = useState<SlotWithBooker | null>(null);
   const [bookTarget, setBookTarget] = useState<SlotWithBooker | null>(null);
@@ -316,7 +328,7 @@ export function BookingCalendar({
       : null;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div ref={calendarRef} className="flex flex-col gap-8">
       {isOwner && (
         <>
           <GoogleCalendarConnect
@@ -661,7 +673,7 @@ export function BookingCalendar({
           if (!open) closeBookingFlow();
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Reserve this slot</DialogTitle>
             <DialogDescription>
@@ -726,7 +738,7 @@ export function BookingCalendar({
           if (!open) closeEditDialog();
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit appointment</DialogTitle>
             <DialogDescription>
@@ -860,7 +872,7 @@ export function BookingCalendar({
           if (!open) setDropTarget(null);
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           {dropTarget && (
             <>
               <DialogHeader>
@@ -904,10 +916,10 @@ export function BookingCalendar({
         </DialogContent>
       </Dialog>
 
-      {!isOwner && nextOpenSlot && (
-        <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] z-40 px-4 md:hidden">
+      {nextOpenSlot && bookingBarContainer && createPortal(
+        <div className="pointer-events-none sticky bottom-3 z-30 mt-auto flex justify-center md:hidden">
           <Button
-            className="w-full rounded-full shadow-lg shadow-primary/15"
+            className="pointer-events-auto w-full rounded-full shadow-lg shadow-primary/15"
             onClick={() => {
               setSelectedSlot(nextOpenSlot);
               openBookingFlow(nextOpenSlot);
@@ -915,7 +927,8 @@ export function BookingCalendar({
           >
             Book next available spot
           </Button>
-        </div>
+        </div>,
+        bookingBarContainer
       )}
     </div>
   );

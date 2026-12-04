@@ -5,7 +5,7 @@ This document is an in-depth technical overview of **NailsByGabs**, a production
 **Production URL:** [https://nailsbygabs.org](https://nailsbygabs.org)  
 **Repository stack:** Next.js 15 · React 19 · TypeScript · Supabase · Vercel
 
-**Last reviewed:** Codex 1 — 2026-10-27 16:23 EDT
+**Last reviewed:** Claude 3 — 2026-12-04 (drift check against the code through migration 022)
 
 ---
 
@@ -183,6 +183,7 @@ This section documents decisions made explicitly through development prompts—n
 | Cuticle Oil | `/cuticle-oil` | Scents (sold-out marked), one price for the single 30 ml size, and an "Order now" button to Gabs's Google Form ("Ordering opens soon" until she sets it). The owner edits everything inline on the page (migration 017). During a sale (owner switch and percent, migration 022) the price shows a "% off sale" badge, the sale price and the old price crossed out, and every other page except `/auth/*` opens a closable sale popup once per browser session (`cuticle-oil-sale-popup.tsx`, not shown to the owner) |
 | About | `/about` | Bio, contact, social links |
 | Book Appointment | `/book` | Auth-gated calendar |
+| Sign in / Sign up | `/auth/login`, `/auth/signup`, `/auth/forgot-password`, `/auth/update-password` | Email and password pages with Turnstile CAPTCHA. `/auth/confirm` and `/auth/callback` are email-link route handlers, not pages |
 | Loyalty | `/loyalty` | **Members only** (`profiles.loyalty_member`, set by Gabs; the owner can always view). Others are redirected to `/`. Shows Gabs's punch card design (`public/loyalty/LoyaltyPunchCard.webp`) and the perks as fixed text: punch card (every 9th punch 15% off), 20% off for the 20th birthday (Instagram DM coupon), members-only booking times |
 
 ### Owner-only features
@@ -297,7 +298,7 @@ NailsByGabs/
 │   ├── middleware.ts                # Supabase session refresh only (no route guards)
 │   └── types/
 ├── supabase/
-│   ├── migrations/                  # 001–020 SQL (manual apply in production)
+│   ├── migrations/                  # 001–022 SQL (manual apply in production)
 │   ├── config.toml                  # Local Supabase (CLI) settings
 │   ├── data/                        # Idempotent production data imports
 │   └── email-templates/             # Supabase auth email HTML (pasted into dashboard)
@@ -383,10 +384,12 @@ Signup trigger compares email to `app_config.owner_email` → assigns `owner` or
 |------------------|----------------------------------|----------------|
 | `profiles` | Own row only; may **update only `full_name`** (column grant, migration 017) | All rows (via `is_owner()`); loyalty flag only through `set_loyalty_member()` |
 | `appointment_slots` | Open slots + own bookings | All rows |
-| `get_taken_slots()` RPC | Other clients' upcoming bookings as **id, times, location only** (no name/notes) | — |
-| `app_config` | `active_theme`, `theme_revert_at`, `theme_revert_to` (014), `cuticle_oil_order_url`, `cuticle_oil_price` (017), `cuticle_oil_sale_active`, `cuticle_oil_sale_percent` (022) only | All keys; updates the four cuticle oil keys (link https only; sale switch `true`/`false`; percent 1–90) |
+| `get_taken_slots()` RPC | Upcoming booked slots not booked by the caller (other clients' and manual bookings) as **id, times, location only** (no name/notes) | — |
+| `app_config` | `active_theme`, `theme_revert_at`, `theme_revert_to` (014), `cuticle_oil_order_url`, `cuticle_oil_price` (017), `cuticle_oil_sale_active`, `cuticle_oil_sale_percent` (022) only (public, also anon) | All keys; updates `active_theme` directly (021 policy; schedule keys only via `set_site_theme()`) and the four cuticle oil keys (link https only; sale switch `true`/`false`; percent 1–90) |
 | `cuticle_oil_scents` | All rows (public, also anon) | All rows; insert/update/delete (migration 017) |
 | `portfolio_photos` | All rows (public gallery metadata) | All rows; insert/update/delete (migration 015) |
+| `service_categories`, `service_items` | All rows (public menu, also anon) | All rows; manages them (migration 002) |
+| `owner_integrations` | Nothing | Own row only (Google Calendar token, migration 002) |
 | `booking_events` | Nothing | All rows |
 
 `is_owner()` is a security definer helper so the `profiles` policy can check the caller's role without recursing into itself. Internal functions (`log_booking_event`, `mark_completed_appointments`, `analytics_tracking_started_at`) are no longer executable through the API. `mark_completed_appointments` is granted only to `service_role`.
@@ -450,13 +453,18 @@ Owner OAuth stores refresh token. Every slot mutation syncs create/update/delete
 
 ## 11. Database Design & Evolution
 
-Migrations **001–020** are applied manually in Supabase SQL Editor—no CI migration runner. Locally, `npx supabase start` applies them automatically. Production migrations 014–016 and the 40-row photo metadata export were confirmed applied without error on 2026-10-27. 017 and 018 were confirmed applied in production on 2026-10-28; **019 is pending in production**.
+Migrations **001–022** are applied manually in Supabase SQL Editor—no CI migration runner. Locally, `npx supabase start` applies them automatically. Production migrations 014–016 and the 40-row photo metadata export were confirmed applied without error on 2026-10-27. 017 and 018 were confirmed applied in production on 2026-10-28, 019 on 2026-11-03, and 020, 021 and 022 were verified in production on 2026-12-04 (read-only check).
 
 | # | Owner-relevant change |
 |---|----------------------|
 | 001 | Core slots, profiles, booking RPCs |
+| 002 | Service menu tables (`service_categories`, `service_items`: public read, owner manage) and `owner_integrations` (Google Calendar token, owner only) |
+| 003 | `owner_notification_email` config key (optional override for owner alerts) |
+| 004 | Replaces the seeded service menu |
 | 005 | Manual bookings (`booked_name`) |
+| 006 | `active_theme` config key: public read, owner update limited to presets (originally cherry-studio, pearl, night-chrome) |
 | 007 | Webster / Binghamton locations |
+| 008 | Renames the `night-chrome` theme preset to `flower` |
 | 009 | Analytics event log, completion RPC, 24h grace |
 | 010 | **Keep history forever** (removed purge) |
 | 011 | **Backfill** analytics from existing slots |
@@ -631,14 +639,15 @@ A review on 2026-10-24 produced a security backlog. Fixed so far:
 
 ### Environment variables (critical)
 
-`NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `RESEND_*`, `GOOGLE_*`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_OWNER_PHONE` (optional; About page hides the phone link when unset)
+`NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `RESEND_*`, `GOOGLE_*`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_OWNER_PHONE` (optional; About page hides the phone link when unset), `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (CAPTCHA widget), `OWNER_NOTIFICATION_EMAIL` (optional alert-address override), `DEV_MAILPIT_URL` (local development only). `VERCEL_ENV`, `VERCEL_URL` and `VERCEL_PROJECT_PRODUCTION_URL` are injected by Vercel
 
 ### Verification
 
 There is no automated test suite. Verify changes with `npm run lint` (ESLint CLI, `eslint.config.mjs`), `npm run typecheck`, and `npm run build`, then check manually in `npm run dev`:
 
 - **Roles:** signed out, client, owner
-- **Themes:** all five, including seasonal effects and scheduled switch-back
+- **Unit tests:** `npm test` (Vitest, `src/**/*.test.ts`, pure modules only)
+- **Themes:** all six, including seasonal effects and scheduled switch-back
 - **Widths:** mobile and desktop
 - **Browsers:** ideally Instagram's in-app browser, which is where most visitors arrive
 
@@ -918,7 +927,7 @@ Resolved on 2026-10-27:
 | Cron | `vercel.json`, `src/app/api/cron/appointment-lifecycle/route.ts` |
 | Notifications | `src/lib/notifications.ts` |
 | Google sync | `src/lib/google-calendar.ts`, `src/app/api/google/*` |
-| Migrations | `supabase/migrations/001` … `016` |
+| Migrations | `supabase/migrations/001` … `022` |
 | Navigation | `src/lib/nav.ts`, `src/components/desktop-nav.tsx`, `src/components/mobile-bottom-nav.tsx` |
 | Gallery data & editor | `src/lib/portfolio.ts` (defaults), `src/lib/portfolio-photos.ts` (DB merge), `src/app/photos/*`, `src/components/photos/photo-manager.tsx` |
 | Seasonal theme | `src/lib/theme.ts`, `src/app/settings/actions.ts`, `src/components/settings/theme-picker.tsx`, `src/components/effects/halloween.tsx`, `src/components/effects/thanksgiving.tsx`, `src/components/effects/christmas.tsx`, migrations 014, 020 and 021 |
@@ -950,4 +959,4 @@ Resolved on 2026-10-27:
 
 ---
 
-*This document reflects the NailsByGabs codebase through migration 016, the production photo metadata import, and the optimized 2026-10-27 branding/About assets (reviewed by Codex 1 at 16:23 EDT). Per-change history lives in `AGENTS.md`.*
+*This document reflects the NailsByGabs codebase through migration 022 (drift-checked 2026-12-04 by Claude 3; earlier review by Codex 1 on 2026-10-27). Per-change history lives in `AGENTS.md`.*

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import {
   addCuticleOilScent,
@@ -19,6 +19,7 @@ import {
   CUTICLE_OIL_LIMITS,
   CUTICLE_OIL_SALE_PERCENT,
   CUTICLE_OIL_SIZE,
+  isValidSalePercent,
   salePrice,
 } from "@/lib/cuticle-oil-limits";
 
@@ -149,6 +150,8 @@ function SaleForm({ sale, price }: { sale: CuticleOilSale; price: string }) {
     setCuticleOilSale,
     null
   );
+  const [active, setActive] = useState(sale.active);
+  const [percentInput, setPercentInput] = useState(String(sale.percent));
 
   if (!sale.ready) {
     return (
@@ -159,7 +162,22 @@ function SaleForm({ sale, price }: { sale: CuticleOilSale; price: string }) {
     );
   }
 
-  const example = salePrice(price, sale.percent);
+  const percent = Number(percentInput);
+  const unsaved = active !== sale.active || percent !== sale.percent;
+  let preview: string;
+  if (active && !isValidSalePercent(percent)) {
+    preview = `Enter a whole number from ${CUTICLE_OIL_SALE_PERCENT.min} to ${CUTICLE_OIL_SALE_PERCENT.max} for the discount.`;
+    if (!price.trim()) preview += " The price isn't set yet.";
+  } else if (!price.trim()) {
+    preview = "The price isn't set yet.";
+  } else if (!active) {
+    preview = "The sale is off. Visitors see the normal price.";
+  } else {
+    const discounted = salePrice(price, percent);
+    preview = discounted
+      ? `Visitors will see ${discounted} instead of ${price} (${percent}% off).`
+      : `Visitors will see a ${percent}% off badge next to ${price}.`;
+  }
 
   return (
     <form action={formAction} className="mt-4 space-y-3">
@@ -167,7 +185,8 @@ function SaleForm({ sale, price }: { sale: CuticleOilSale; price: string }) {
         <input
           type="checkbox"
           name="saleActive"
-          defaultChecked={sale.active}
+          checked={active}
+          onChange={(event) => setActive(event.target.checked)}
           className="size-4 accent-[var(--primary)]"
         />
         Sale is on
@@ -185,15 +204,18 @@ function SaleForm({ sale, price }: { sale: CuticleOilSale; price: string }) {
             min={CUTICLE_OIL_SALE_PERCENT.min}
             max={CUTICLE_OIL_SALE_PERCENT.max}
             step={1}
-            defaultValue={sale.percent}
+            value={percentInput}
+            onChange={(event) => setPercentInput(event.target.value)}
             required
             className="max-w-24"
           />
           <span className="text-sm">%</span>
         </div>
+        <p aria-live="polite" className="text-xs text-primary">
+          {preview}{unsaved && " (not saved yet)"}
+        </p>
         <p className="text-muted-foreground text-xs">
-          While the sale is on, visitors see a sale popup once per visit, and this page shows
-          the sale price{example ? ` (${price} → ${example} at ${sale.percent}% off)` : ""}.
+          While the sale is on, visitors see a sale popup once per visit.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">

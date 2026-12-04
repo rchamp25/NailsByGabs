@@ -24,7 +24,7 @@ const links = [
 /** Small icon-only social links; the URL stays behind the platform logo. */
 export function SocialLinks({ className }: { className?: string }) {
   return (
-    <nav aria-label="Social media" className={cn("flex items-center gap-1", className)}>
+    <nav aria-label="Social media" className={cn("flex items-center", className)}>
       {links.map(({ label, href, icon: Icon }) => (
         <a
           key={href}
@@ -33,9 +33,9 @@ export function SocialLinks({ className }: { className?: string }) {
           rel="noopener noreferrer"
           aria-label={label}
           title={label}
-          className="text-muted-foreground hover:text-primary hover:bg-secondary flex size-8 items-center justify-center rounded-full transition-colors duration-300 ease-luxury"
+          className="text-muted-foreground hover:text-primary hover:bg-secondary inline-flex size-11 items-center justify-center rounded-full transition-colors duration-300 ease-luxury"
         >
-          <Icon className="size-4" />
+          <Icon className="size-4" aria-hidden />
         </a>
       ))}
     </nav>

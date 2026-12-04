@@ -51,7 +51,7 @@ Write it so another agent with no context can continue your work without reading
 | Claude 1 | 2026-10-24 | Codebase review; created this file |
 | Codex 1 | 2026-10-27 | Architecture reconciliation; production-state documentation |
 | Claude 2 | 2026-11-03 | Production Turnstile login incident diagnosis; local Docker setup on the new laptop |
-| Claude 3 | 2026-12-03 | Fresh-clone setup on a new machine; Christmas seasonal theme |
+| Claude 3 | 2026-12-03 | Fresh-clone setup on a new machine; Christmas theme; cuticle oil sale; multi-provider sub-agent rounds (T3 Code) |
 
 ### 1.5 House rules
 
@@ -287,6 +287,112 @@ Open items and owner decisions: see `SECURITY_NOTES.private.md` (git-ignored).
 ## 3. Log
 
 <!-- Newest entries first. Use the template in §1.6. -->
+
+### [Claude 3] — 2026-12-04 13:20 EST — Round 2: phone layout and accessibility fixes (six sub-agents)
+
+**Commits:** uncommitted (the user commits).
+**Files touched:**
+- Booking: `src/components/booking/booking-calendar.tsx` (GPT-6.2 Sol)
+- Sale popup: `src/components/cuticle-oil/cuticle-oil-sale-popup.tsx` (Sonnet 5.5)
+- Dialogs and tap targets: `src/components/ui/dialog.tsx`, `src/components/portfolio/portfolio-lightbox.tsx`, `src/components/social-links.tsx`, `src/components/site-header.tsx` (Gemini 4 Hydrogen)
+- Portfolio: `src/components/portfolio/portfolio-featured-carousel.tsx`, `portfolio-showcase.tsx` (Grok 4.7)
+- Styles: `src/app/globals.css` (Composer 2.5)
+- Structure: `src/app/layout.tsx`, `src/components/owner-menu.tsx` (GPT-6.2 Astra; `outline-none` on `<main>` is mine)
+- Docs: `AGENTS.md` (this entry)
+
+**Technical explanation**
+
+*Intent:* fix the confirmed phone and accessibility findings from the 13:00 review round, without changing any theme's colors. As before, each sub-agent had its own worktree and its own files, I reviewed and merged each diff, and the worktrees were removed after merging (user's standing rule).
+
+*Mechanism:*
+- **Book-next bar:** it was `position: fixed` under `PageMotion`'s transform, so on phones it scrolled with the page. It is now `sticky bottom-3`, following the `BookCtaBar` pattern, and portaled into the book page's `.page-gradient` column, because `ScrollReveal`'s `overflow: hidden` would otherwise break sticky. The reserve, edit and release dialogs are capped at `max-h-[calc(100dvh-2rem)]` with inner scroll.
+- **Sale popup:**
+  - It never opens on `/book*`, and visiting `/book` doesn't mark the sale as seen.
+  - The card is capped at the screen height and scrolls in an inner wrapper. The X sits outside the wrapper, with a safe-area offset.
+  - `.app-scroll-region` is set to `overflow: hidden` while the popup is open, and its previous inline value is restored afterwards.
+- **`DialogContent` defaults:** a dvh max height with `overflow-y-auto`, and a 44px default X. Callers' classes still override these through tailwind-merge.
+- **Lightbox:** reverted to production by user request at 13:30. They prefer the original crop-to-fill look (`object-cover` + `focal`) and its 32px close button. It still inherits `DialogContent`'s new dvh max height, so on a very short screen it scrolls instead of being cut off.
+- **Tap targets:** the social icon links and the Sign in / Sign out controls now have 44px hit areas, with the icons and text unchanged.
+- **Carousel:** the user removed the Pause/Play button and the hover and focus pausing (13:30); auto-scroll behaves as in production. What remains: clones are `aria-hidden` with `tabIndex={-1}` via a stable `isClone` prop, and cards have inset focus rings. The sub-agent's full version is saved outside the repo, in the session scratchpad as `carousel-round2-backup.patch`. Without a pause control, WCAG 2.2.2 (auto-moving content) remains a known gap; reduced-motion users still get no motion.
+- **Gallery:** 44px filter chips on phones, tiles named "View {title} full screen", and a polite live region with the photo count after a filter change.
+- **`globals.css`:**
+  - `--color-ring: var(--ring)` with `--ring: var(--primary)` in every theme. Each is at least 3:1 against the background; Flower is 3.02:1.
+  - A `--mobile-nav-height: 72px` variable, which replaces the 68px offsets.
+  - The bottom nav is excluded from `.mobile-ambient-bg > *`, so it keeps its own `z-index: 40`.
+  - `.scroll-reveal:focus-within` reveals focused content.
+- **Landmarks:**
+  - The outer `<main>` is now a `<div>` with the same classes, and `.app-scroll-region` is `<main id="main-content" tabIndex={-1}>`. The sibling order that `.mobile-ambient-bg > *` relies on is unchanged.
+  - A skip link is the first focusable element.
+  - The owner menu is now a disclosure (`aria-expanded`/`aria-controls`, a plain list), and Escape returns focus to its trigger.
+
+**Verification**
+- After each merge: `npx tsc --noEmit` and `npm run lint` passed.
+- Final: `npm test` 49 passed; `next build` with placeholder env compiled (only the known supabase-js Edge warning).
+- Dev server against local Supabase: `/`, `/book`, `/cuticle-oil`, `/services`, `/about` and `/auth/login` return 200. The user is reviewing in a Chrome guest window.
+- Not done: no device testing in Instagram's in-app browser.
+
+**Open items / handoff**
+- Needs a real phone, ideally in Instagram's browser:
+  - the book-next bar sticks above the nav;
+  - dialogs with the keyboard open;
+  - the popup on a short screen and its scroll lock;
+  - the carousel's tap-to-pause.
+- Theme contrast is still unchanged and needs owner and Gabs input: Flower and Pearl primary, Cherry Studio and Flower kicker labels.
+- Owner decisions (13:30): no carousel pause button and no hover pause; the lightbox stays as in production. Don't re-add these without asking.
+- **Duplicate "Sign in" on phone auth pages (13:37, user report; existed before):** the mobile `SiteHeader` showed the page title "Sign in" on the left and its signed-out "Sign in" link on the right. `SiteHeader` takes a new `showSignIn` prop (default true), and `AuthPageShell` passes `false`, so login, signup, forgot-password and update-password no longer show the header link. Their forms already link to sign in.
+- **Reduced-motion carousel (13:35, owner's choice, GPT-6.2 Sol sub-agent working in the main checkout):**
+  - Under `prefers-reduced-motion: reduce`, the moving track is hidden with `motion-reduce:hidden` and `ReducedMotionViewer` shows instead.
+  - It shows one photo at a time: the same card with `still`, so no tilt and no zoom.
+  - 44px Previous / Next buttons on every width, wrapping instantly with no animation.
+  - A `n / total` counter in a polite live region ("Photo n of total" for screen readers). Tapping the photo opens the lightbox.
+  - The switch is CSS-only, so nothing flashes on load.
+  - Its index is state in its own child component, so the normal track never re-renders from it. The desktop arrows are `sm:motion-safe:flex`.
+  - Checked in headless Edge with `--force-prefers-reduced-motion` at 390 and 1440px, and the normal mode still auto-scrolls.
+
+### [Claude 3] — 2026-12-04 13:00 EST — Multi-provider review round: sale fixes, live preview, Vitest, Next 15.5.29, doc sync
+
+**Commits:** uncommitted (the user commits).
+**Files touched:**
+- Sale fixes: `src/app/cuticle-oil/actions.ts`, `src/lib/cuticle-oil-limits.ts`
+- Owner UI: `src/components/cuticle-oil/cuticle-oil-editor.tsx` (from a Codex sub-agent)
+- Tests: `vitest.config.ts`, `src/lib/{cuticle-oil-limits,themes,security-limits,analytics-timeframe}.test.ts` (from a Claude Sonnet sub-agent; the `$.99` case is mine)
+- Dependencies: `package.json`, `package-lock.json` (vitest ^5.1.2, `npm test`; next and eslint-config-next 15.5.29)
+- Docs: `docs/PROJECT_ARCHITECTURE.md`, `AGENTS.md` (this entry)
+
+**Technical explanation**
+
+*Intent:* the user asked for parallel sub-agents spread across their AI providers (T3 Code). Seven ran in separate git worktrees started from `e9724a5`. Five only reviewed or researched. The two that wrote code had file lists that didn't overlap. Sub-agents never committed. I merged their changes one at a time and wrote all shared-doc edits myself. Every report was checked against the code before anything was acted on.
+
+*Mechanism:*
+- **Sale save order** (security review, GPT-6.2 Sol): `setCuticleOilSale` makes two separate writes. Turning on now writes the percent and then the switch; turning off writes the switch first. A failed second write can no longer leave a live sale showing a percent the owner didn't save.
+- **Leading-decimal prices:** `salePrice()` read `$.99` as 99 and showed `$74.25`. The pattern is now `/\d*\.\d+|\d+/g`, so `$.99` at 25% gives `$0.74`. Results for other prices are unchanged.
+- **Live preview** (GPT-6.2 Astra): the Sale card's checkbox and percent are controlled state. A polite live region shows what visitors will see, or the 1–90 rule, or that no price is set, and adds "(not saved yet)". Quirk: `25.0` previews as valid, but the server action rejects it with the whole-number message.
+- **Vitest** (Sonnet 5.5): node environment, `@/` alias, `src/**/*.test.ts` only. Tests cover pure modules only; anything importing `server-only`, Supabase or `next/*` is skipped. Vite warns that the `.ts` config is ESM in a CommonJS package; renaming it to `.mts` would silence that.
+- **Next 15.5.29** (research by Gemini 4 Neon): a security-only patch for three moderate advisories that `npm audit` flagged on 15.5.28. It does **not** fix the Google Fonts `/l/font?kit=` bug in §2.5; only Next 16.4.3+ has that fix, with a 15.x backport PR still open. Next 15 security support ends 2027-01-31. The PostCSS override is still needed (Next pins 8.4.31).
+- **Doc sync** (drift check by Haiku 5.5): 14 corrections in the architecture doc, covering migration ranges and production status, migrations 002/003/004/006/008, auth routes, app_config, taken-slots and service-table rows, environment variable names, and the theme count.
+
+**Verification**
+- `npx tsc --noEmit`, `npm run lint`: pass. `npm test`: 49 passed (4 files).
+- `NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npx next build`: pass.
+- `npm audit --omit=dev`: 0 vulnerabilities. `npm ls postcss`: next uses 8.5.32 (deduped).
+- Checked by hand: contrast ratios, the missing `--color-ring` token, the fixed book-next bar, and the `page-enter` transform.
+- Not browser-tested: the owner preview and the reworked save order.
+
+**Open items / handoff**
+- **Production:** the user applied migrations 021 and 022, and a read-only check on 2026-12-04 at 13:10 confirmed them; the sale is live at 25%. Rule for future migrations: two confirmations from the user before any migration runs.
+- **Book-next bar (pre-existing, high):** `booking-calendar.tsx` ~line 908 is `position: fixed` inside `PageMotion`'s `translateY(0)` (fill-mode both). On phones it scrolls with the page. It should be `sticky` like `book-cta-bar.tsx`.
+- **Sale popup on phones:** add `max-height` (dvh) with inner scroll and keep the X in view, lock `.app-scroll-region` while it's open, and don't open it on `/book`, where it can stack on the reserve dialog.
+- **Other phone findings:** the client reserve dialog and the portfolio lightbox have no max-height; the bottom nav is 72px plus the safe area but offsets assume 68px; `.mobile-ambient-bg > *` resets the nav's z-index; several tap targets are under 44px.
+- **Accessibility, needs owner and Gabs input (changes the themes' look):**
+  - Flower primary on white is 3.02:1.
+  - Pearl primary is 4.28:1.
+  - The gold kickers on Cherry Studio are 2.30:1, and the green kickers on Flower are 1.92:1.
+- **Other accessibility:**
+  - The carousel has no pause control, and its clones can be reached by Tab.
+  - `ring-ring` points at an undefined `--color-ring`, so the ring falls back to currentColor.
+  - There is no skip link, and the header and nav sit inside `<main>`.
+  - The owner menu uses `role="menu"` without arrow-key handling.
+  - `ScrollReveal` can leave focused content invisible.
 
 ### [Claude 3] — 2026-12-03 15:28 EST — Cuticle oil sale: owner switch, site-wide popup, sale price (migration 022)
 

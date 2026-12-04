@@ -178,24 +178,37 @@ export async function setCuticleOilSale(
   }
 
   const supabase = await createClient();
-  const missing = { error: "The sale needs database migration 022." };
 
-  // Percent first, so turning the sale on never shows the old percent.
-  const percentResult = await supabase
-    .from("app_config")
-    .update({ value: String(percent) })
-    .eq("key", "cuticle_oil_sale_percent")
-    .select("key");
-  if (percentResult.error) return failed(percentResult.error);
-  if (!percentResult.data?.length) return missing;
+  async function write(key: string, value: string): Promise<CuticleOilActionState | null> {
+    const { data, error } = await supabase
+      .from("app_config")
+      .update({ value })
+      .eq("key", key)
+      .select("key");
+    if (error) return failed(error);
+    if (!data?.length) return { error: "The sale needs database migration 022." };
+    return null;
+  }
 
-  const activeResult = await supabase
-    .from("app_config")
-    .update({ value: active ? "true" : "false" })
-    .eq("key", "cuticle_oil_sale_active")
-    .select("key");
-  if (activeResult.error) return failed(activeResult.error);
-  if (!activeResult.data?.length) return missing;
+  // Two separate writes, ordered so a failure on the second can never leave a
+  // live sale advertising a percent the owner didn't save: turning on writes
+  // the percent first; turning off switches the sale off first.
+  const writes: [string, string][] = active
+    ? [
+        ["cuticle_oil_sale_percent", String(percent)],
+        ["cuticle_oil_sale_active", "true"],
+      ]
+    : [
+        ["cuticle_oil_sale_active", "false"],
+        ["cuticle_oil_sale_percent", String(percent)],
+      ];
+  for (const [key, value] of writes) {
+    const problem = await write(key, value);
+    if (problem) {
+      revalidatePath("/", "layout");
+      return problem;
+    }
+  }
 
   revalidatePath("/", "layout");
   return {
