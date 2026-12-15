@@ -4,10 +4,14 @@ import { Cormorant_Garamond, Creepster, DM_Sans } from "next/font/google";
 
 import { CuticleOilSalePopup } from "@/components/cuticle-oil/cuticle-oil-sale-popup";
 import { DesktopNav } from "@/components/desktop-nav";
-import { ChristmasScene, ChristmasSnow } from "@/components/effects/christmas";
+import { SnowCanvas } from "@/components/effects/snow-canvas";
 import { HalloweenFog, HalloweenPumpkins } from "@/components/effects/halloween";
 import { ThanksgivingScene } from "@/components/effects/thanksgiving";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
+import { GlobalBookCta } from "@/components/site/global-book-cta";
+import { SiteFooter } from "@/components/site/site-footer";
+import { MotionBody, MotionHead } from "@/components/motion/motion-script";
+import { RouteTransitions } from "@/components/motion/route-transitions";
 import { PageMotion } from "@/components/page-motion";
 import { canSeeLoyalty, getSessionProfile } from "@/lib/auth";
 import { getCuticleOilSale } from "@/lib/cuticle-oil";
@@ -22,6 +26,7 @@ import {
 import { CANONICAL_SITE_URL } from "@/lib/site-url";
 
 import "./globals.css";
+import "@/styles/motion.css";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
@@ -85,7 +90,12 @@ export default async function RootLayout({
   const showLoyalty = canSeeLoyalty(profile);
 
   return (
-    <html lang="en" data-theme={activeThemeId}>
+    // suppressHydrationWarning: the motion head script sets html[data-motion]
+    // before hydration (see src/components/motion/motion-script.tsx).
+    <html lang="en" data-theme={activeThemeId} suppressHydrationWarning>
+      <head>
+        <MotionHead />
+      </head>
       <body
         className={`${dmSans.variable} ${cormorant.variable} ${creepster.variable} app-body antialiased`}
       >
@@ -103,15 +113,26 @@ export default async function RootLayout({
             <DesktopNav isOwner={isOwner} isSignedIn={!!user} showLoyalty={showLoyalty} />
             {isHalloween && <HalloweenPumpkins />}
             {isThanksgiving && <ThanksgivingScene />}
-            {/* Snow after the scene, so flakes fall in front of the trees. */}
-            {isChristmas && <ChristmasScene />}
-            {isChristmas && <ChristmasSnow />}
             <main
               id="main-content"
               tabIndex={-1}
               className="app-scroll-region flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none md:overflow-visible"
             >
-              <PageMotion>{children}</PageMotion>
+              {/* The footer and Book button sit inside PageMotion's wrapper so
+                  that sticky elements in the page (the phone header) and the
+                  Book button share one containing block that spans the whole
+                  scroll, footer included. The Book button must come last, or it
+                  parks on the footer's top edge (see BookCtaBar). */}
+              <PageMotion
+                after={
+                  <>
+                    <SiteFooter />
+                    <GlobalBookCta isOwner={isOwner} />
+                  </>
+                }
+              >
+                {children}
+              </PageMotion>
             </main>
             {isHalloween && <HalloweenFog />}
             <MobileBottomNav isOwner={isOwner} showLoyalty={showLoyalty} />
@@ -122,6 +143,11 @@ export default async function RootLayout({
         {/* Visitor stats (Vercel dashboard). Not for the owner, so Gabs's own
             visits don't inflate the counts. */}
         {!isOwner && <Analytics />}
+        {/* Over the whole page, outside the app shell so position: fixed and
+            its stacking work on phones too (see SnowCanvas). */}
+        {isChristmas && <SnowCanvas />}
+        <RouteTransitions />
+        <MotionBody />
       </body>
     </html>
   );

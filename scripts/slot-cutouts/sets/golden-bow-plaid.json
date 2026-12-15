@@ -1,0 +1,11 @@
+{
+  "id": "golden-bow-plaid",
+  "source": "scripts/slot-cutouts/inspo-src/IMG_8622.png",
+  "nails": {
+    "thumb":  {"box": [235, 935, 465, 1080], "tip": [445, 1005]},
+    "index":  {"box": [235, 675, 360, 885],  "tip": [295, 868]},
+    "middle": {"box": [380, 675, 505, 885],  "tip": [432, 868]},
+    "ring":   {"box": [485, 755, 645, 940],  "tip": [515, 925]},
+    "pinky":  {"box": [560, 920, 725, 1045], "tip": [575, 1030]}
+  }
+}

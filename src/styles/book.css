@@ -1,0 +1,146 @@
+/* /book (2026-12 overhaul). Theme tokens only; see docs/DESIGN_SYSTEM.md. */
+
+/* --- Signed out: one dark band that fills the first screen ---------------- */
+
+/* Signed out: a light hero (bands alternate light and dark under the
+   header), copy on one side and two photos that open the lightbox. */
+.book-hero {
+  border-bottom: 1px solid var(--hairline-light);
+}
+
+.book-hero-inner {
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 4rem);
+  align-items: center;
+}
+
+.book-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.book-hero-copy .display {
+  margin-top: 0;
+}
+
+.book-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* Two photos side by side; the second sits lower so the pair reads as a spread. */
+.book-hero-photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  align-items: start;
+}
+
+.book-hero-photos > :nth-child(2) {
+  margin-top: clamp(2rem, 6vw, 4.5rem);
+}
+
+.book-photo {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--muted);
+  cursor: pointer;
+  /* A clear gold rim, no coloured glow (owner request). */
+  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--accent) 75%, transparent);
+}
+
+@media (min-width: 1024px) {
+  .book-hero {
+    display: flex;
+    align-items: center;
+    min-height: calc(100svh - 4rem);
+  }
+  .book-hero-inner {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.1fr);
+    gap: clamp(3rem, 5vw, 5rem);
+  }
+  .book-photo {
+    aspect-ratio: 3 / 4;
+  }
+}
+
+.book-photo:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* --- Signed in: dark header band, calendar on light ----------------------- */
+
+.book-head {
+  --band-pad: clamp(2.25rem, 5vw, 4rem);
+}
+
+.book-head .section-intro-aside {
+  width: 100%;
+}
+
+.book-set-slot {
+  width: 100%;
+}
+
+.book-set-slot:empty {
+  display: none;
+}
+
+.book-cal-band {
+  padding-top: clamp(1.5rem, 4vw, 2.75rem);
+}
+
+/* Calm, hairline-bordered panels on the light band. */
+.book-panel {
+  border-color: var(--hairline-light);
+  border-radius: 1.25rem;
+  background: color-mix(in oklab, var(--card) 94%, transparent);
+  box-shadow: none;
+}
+
+.book-note {
+  border: 1px solid var(--hairline-light);
+  border-radius: 0.9rem;
+  background: var(--card);
+  padding: 0.8rem 1rem;
+  font-size: 0.875rem;
+  color: var(--foreground);
+}
+
+.book-note[role="alert"] {
+  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+}
+
+.book-cal-title {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.book-cal-title em {
+  font-style: italic;
+  color: var(--primary);
+}
+
+.book-day {
+  border-color: var(--hairline-light);
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+}
+
+.book-day[data-today] {
+  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+}

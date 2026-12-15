@@ -241,42 +241,44 @@
 }
 
 [data-theme="christmas"] {
-  /* Seasonal: snowy cream, cranberry red, pine green, and gold. Light, so the
-     tree reads clearly. --accent is the pine green because kickers use it as
-     text; the gold lives in the tree art. */
-  --background: #fbf7f1;
-  --foreground: #1f2a22;
-  --card: #fffdf9;
-  --card-foreground: #1f2a22;
-  --primary: #b3202e;
-  --primary-foreground: #fffaf5;
+  /* Seasonal "Evergreen" (2026-12): the band design in pine, snow and gold.
+     Light bands are snowy cream; dark bands are deep pine (see the band
+     overrides further down); cranberry is the primary (buttons, the italic
+     word on light bands); gold is the accent (kickers, rules, the italic word
+     on dark bands, the gold wreath motif). */
+  --background: #fbf8f2;
+  --foreground: #16241c;
+  --card: #fffdf8;
+  --card-foreground: #16241c;
+  --primary: #a91d2c;
+  --primary-foreground: #fffaf3;
   --ring: var(--primary);
-  --secondary: #f8e6e4;
-  --secondary-foreground: #7a1621;
-  --muted: #eaf2ec;
-  --muted-foreground: #3e5a48;
-  --accent: #1d6b43;
-  --accent-foreground: #fffaf5;
+  --secondary: #e8eee4;
+  --secondary-foreground: #1d3a2b;
+  --muted: #eef2ea;
+  --muted-foreground: #445a4c;
+  --accent: #c39a3e;
+  --accent-foreground: #16241c;
   --destructive: #b91c1c;
-  --border: #e5dccd;
-  --sidebar: #f8f2e8;
-  --sidebar-foreground: #1f2a22;
-  --sidebar-primary: #b3202e;
-  --sidebar-primary-foreground: #fffaf5;
-  --sidebar-accent: #f3e3df;
-  --sidebar-accent-foreground: #7a1621;
-  --sidebar-border: #e5dccd;
-  --sidebar-ring: #1d6b43;
-  --page-gradient-start: #fbf7f1;
-  --page-gradient-mid: #f5f7f2;
-  --page-gradient-end: #eef4ef;
-  --hero-glow-a: rgb(227 178 60 / 0.2);
-  --hero-glow-b: rgb(179 32 46 / 0.12);
-  --nav-glass: rgb(251 247 241 / 0.92);
-  --slot-webster-bg: rgb(179 32 46 / 0.1);
-  --slot-webster-border: rgb(179 32 46 / 0.45);
-  --slot-binghamton-bg: rgb(29 107 67 / 0.12);
-  --slot-binghamton-border: rgb(29 107 67 / 0.45);
+  --border: #e3dccb;
+  --sidebar: #f6f2e8;
+  --sidebar-foreground: #16241c;
+  --sidebar-primary: #a91d2c;
+  --sidebar-primary-foreground: #fffaf3;
+  --sidebar-accent: #eef2ea;
+  --sidebar-accent-foreground: #1d3a2b;
+  --sidebar-border: #e3dccb;
+  --sidebar-ring: #1f5a3d;
+  --page-gradient-start: #fbf8f2;
+  --page-gradient-mid: #f6f7f1;
+  --page-gradient-end: #eef3ec;
+  --hero-glow-a: rgb(195 154 62 / 0.18);
+  --hero-glow-b: rgb(31 90 61 / 0.12);
+  --nav-glass: rgb(251 248 242 / 0.92);
+  --slot-webster-bg: rgb(169 29 44 / 0.1);
+  --slot-webster-border: rgb(169 29 44 / 0.45);
+  --slot-binghamton-bg: rgb(31 90 61 / 0.12);
+  --slot-binghamton-border: rgb(31 90 61 / 0.45);
 }
 
 @layer base {
@@ -344,8 +346,9 @@
   .motion-card {
     @apply transition-[transform,box-shadow,border-color] duration-350 ease-luxury;
   }
+  /* Shadow only: no hover movement anywhere (owner rule). */
   .motion-card:hover {
-    @apply -translate-y-0.5 shadow-md;
+    @apply shadow-md;
   }
   .section-kicker {
     letter-spacing: 0.18em;
@@ -358,7 +361,7 @@
     @apply transition-transform duration-300 ease-luxury;
   }
   .micro-pop:hover {
-    transform: translateY(-1px) scale(1.01);
+    transform: none;
   }
   .accent-divider {
     background-image: radial-gradient(circle, var(--accent) 1px, transparent 1px);
@@ -374,51 +377,10 @@
       var(--page-gradient-end) 100%
     );
   }
-  .scroll-reveal {
-    overflow: hidden;
-  }
-  .scroll-reveal-inner {
-    transition:
-      transform 650ms var(--ease-emphasis),
-      opacity 520ms var(--ease-emphasis);
-    will-change: transform, opacity;
-  }
-  .scroll-reveal[data-phase="visible"] .scroll-reveal-inner {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scaleY(1);
-  }
-  .scroll-reveal[data-phase="below"][data-direction="down"] .scroll-reveal-inner {
-    opacity: 0;
-    transform: translate3d(0, 2.75rem, 0) scaleY(0.9);
-    transform-origin: bottom center;
-  }
-  .scroll-reveal[data-phase="above"][data-direction="down"] .scroll-reveal-inner {
-    opacity: 0;
-    transform: translate3d(0, -2.75rem, 0) scaleY(0.88);
-    transform-origin: top center;
-  }
-  .scroll-reveal[data-phase="below"][data-direction="up"] .scroll-reveal-inner {
-    opacity: 0;
-    transform: translate3d(0, 2.75rem, 0) scaleY(0.88);
-    transform-origin: bottom center;
-  }
-  .scroll-reveal[data-phase="above"][data-direction="up"] .scroll-reveal-inner {
-    opacity: 0;
-    transform: translate3d(0, -2.75rem, 0) scaleY(0.9);
-    transform-origin: top center;
-  }
-  .scroll-reveal:focus-within .scroll-reveal-inner {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scaleY(1);
-  }
 }
 
 .profile-card {
-  transform: perspective(900px) rotateX(var(--tilt-x, 0deg))
-    rotateY(var(--tilt-y, 0deg));
-  transition: transform 350ms var(--ease-emphasis);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  box-shadow: 0 24px 60px -28px color-mix(in srgb, var(--primary) 35%, transparent);
 }
 .slot-location-webster {
   background-color: var(--slot-webster-bg);
@@ -457,6 +419,26 @@
 .app-scroll-region {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
+}
+
+/* Phone header (PhoneHeaderShell): pinned to the top of the scroll region,
+   slides away while scrolling down and back on scrolling up. */
+.phone-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  transition: translate 300ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.phone-header[data-hidden] {
+  /* A little extra, so its shadow goes too. */
+  translate: 0 calc(-100% - 12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-header {
+    transition: none;
+  }
 }
 
 .mobile-ambient-bg {
@@ -645,14 +627,28 @@
 
 /* Text that sits directly on the page can land on top of the tree. A halo in
    the background color keeps it readable, and is invisible everywhere else. */
-[data-theme="thanksgiving"] :is(.section-kicker, .rhythm-copy, .page-gradient h1, .page-gradient h2) {
+[data-theme="thanksgiving"] :is(.section-kicker, .rhythm-copy, .page-gradient h1, .page-gradient h2),
+[data-theme="thanksgiving"] :is(.band-light, .band-tint, .auth-band, .slot-section)
+  :is(.kicker, .display, .lead, .abt-bio p, .slot-intro p) {
   text-shadow:
     0 0 3px var(--background),
-    0 0 8px var(--background);
+    0 0 8px var(--background),
+    0 0 14px var(--background);
 }
 
-/* Body copy on the page uses the darker text color here, because it can sit on the trees. */
-[data-theme="thanksgiving"] .rhythm-copy {
+/* The italic accent word is painted through its letters (the shimmer in
+   motion.css), so a text-shadow would show through it; give it the halo as a
+   drop-shadow instead.  */
+[data-theme="thanksgiving"] :is(.band-light, .band-tint, .auth-band, .slot-section) .display em {
+  text-shadow: none;
+  filter: drop-shadow(0 0 2px var(--background)) drop-shadow(0 0 6px var(--background));
+}
+
+/* Body copy on the page uses the darker text color here, because it can sit on
+   the trees. (The light bands from the 2026-12 overhaul are see-through too, so
+   their headline, lead and bio text get the same treatment.)  */
+[data-theme="thanksgiving"] .rhythm-copy,
+[data-theme="thanksgiving"] :is(.band-light, .band-tint, .auth-band) :is(.lead, .abt-bio p) {
   color: var(--foreground);
 }
 
@@ -821,205 +817,6 @@
   19.5%, 100% { opacity: 0; }
 }
 
-/* ---------------------------------------------------------------------------
-   Christmas effects (rendered by components/effects/christmas.tsx only while
-   the christmas theme is active). CSS-only so they never re-render React.
-   Laid out like the Thanksgiving scene; see the comments there.
-   --------------------------------------------------------------------------- */
-
-[data-theme="christmas"] .page-gradient {
-  background: transparent;
-}
-
-[data-theme="christmas"] :is(.section-kicker, .rhythm-copy, .page-gradient h1, .page-gradient h2) {
-  text-shadow:
-    0 0 3px var(--background),
-    0 0 8px var(--background);
-}
-
-[data-theme="christmas"] .rhythm-copy {
-  color: var(--foreground);
-}
-
-.christmas-scene,
-.mobile-ambient-bg > .christmas-scene {
-  --tree-height: min(74vh, 720px, 56vw);
-  --tree-width: calc(var(--tree-height) * 0.842);
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--tree-height);
-  z-index: -1;
-  pointer-events: none;
-}
-
-.christmas-art {
-  position: absolute;
-  inset: 0;
-  opacity: 0.54;
-}
-
-/* Seamless tile (public/effects/christmas-ground.svg), scaled with the tree. */
-.christmas-ground {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: calc(var(--tree-height) * 0.14);
-  background: url("/effects/christmas-ground.svg") left bottom / auto 100% repeat-x;
-}
-
-.christmas-tree {
-  position: absolute;
-  bottom: var(--tree-lift);
-  left: calc(var(--tree-at) - var(--tree-width) * var(--tree-scale) / 2);
-  width: calc(var(--tree-width) * var(--tree-scale));
-  height: calc(var(--tree-height) * var(--tree-scale));
-  background: center bottom / contain no-repeat;
-}
-
-/* Desktop: the decorated tree (its lights twinkle inside the SVG) off-center to
-   the left, with a smaller snowy pine on each side, standing back behind the hills. */
-.christmas-spot-main {
-  --tree-at: 41%;
-  --tree-scale: 1;
-  --tree-lift: 0px;
-  background-image: url("/effects/christmas-tree.svg");
-}
-
-.christmas-spot-left,
-.christmas-spot-right {
-  --tree-lift: calc(var(--tree-height) * 0.035);
-  background-image: url("/effects/christmas-pine.svg");
-}
-
-.christmas-spot-left {
-  --tree-at: 13%;
-  --tree-scale: 0.66;
-}
-
-/* Mirrored, so the two pines don't read as copies. */
-.christmas-spot-right {
-  --tree-at: 76%;
-  --tree-scale: 0.8;
-  transform: scaleX(-1);
-}
-
-/* Reindeer stand in the snow in front of the trees, one on each side of the
-   decorated tree. The art faces left, so the left one is mirrored to face the
-   tree too. Its nose glows through an animation inside the SVG. */
-.christmas-reindeer {
-  --deer-size: calc(var(--tree-height) * 0.3);
-  position: absolute;
-  bottom: calc(var(--tree-height) * 0.01);
-  left: calc(var(--deer-at) - var(--deer-size) / 2);
-  width: var(--deer-size);
-  height: var(--deer-size);
-  background: url("/effects/christmas-reindeer.svg") center bottom / contain no-repeat;
-}
-
-.christmas-deer-left {
-  --deer-at: 25%;
-  transform: scaleX(-1);
-}
-
-.christmas-deer-right {
-  --deer-at: 61%;
-}
-
-/* Phones: one centered tree, smaller and fainter, above the bottom nav. */
-@media (max-width: 767px) {
-  .mobile-ambient-bg > .christmas-scene {
-    --tree-height: min(64vh, 118vw);
-    z-index: 0;
-    bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* Auth pages have no bottom nav, so the scene stands on the screen edge. */
-  .mobile-ambient-bg:has(.auth-page-shell) > .christmas-scene {
-    bottom: 0;
-  }
-
-  .christmas-art {
-    opacity: 0.4;
-  }
-
-  .christmas-spot-main {
-    --tree-at: 50%;
-  }
-
-  .christmas-spot-left,
-  .christmas-spot-right,
-  .christmas-deer-right {
-    display: none;
-  }
-
-  /* One smaller reindeer, at the left foot of the tree. */
-  .christmas-reindeer {
-    --deer-size: calc(var(--tree-height) * 0.22);
-  }
-
-  .christmas-deer-left {
-    --deer-at: 15%;
-  }
-}
-
-/* Snow falls over the whole window, behind the page (same stacking as
-   .halloween-pumpkins). Each flake falls on its own loop and sways from side to
-   side; negative delays mean the window is already snowing when the page loads.
-   A soft icy blue, because white flakes vanish on the cream background. */
-.christmas-snow,
-.mobile-ambient-bg > .christmas-snow {
-  /* One dial for every flake's size (each flake's own size is multiplied by it). */
-  --flake-scale: 1.6;
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.christmas-flake {
-  position: absolute;
-  top: -40px;
-  left: var(--flake-left);
-  width: calc(var(--flake-size) * var(--flake-scale));
-  height: calc(var(--flake-size) * var(--flake-scale));
-  color: #9fbad0;
-  opacity: var(--flake-opacity);
-  animation: snow-fall var(--flake-duration) linear var(--flake-delay) infinite;
-  will-change: transform;
-}
-
-.christmas-flake > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  animation: snow-sway calc(var(--flake-duration) / 3) ease-in-out var(--flake-delay) infinite alternate;
-}
-
-@media (max-width: 767px) {
-  .mobile-ambient-bg > .christmas-snow {
-    z-index: 0;
-  }
-
-  /* Fewer flakes on phones, where the page sits right on top of them. */
-  .christmas-flake-wide {
-    display: none;
-  }
-}
-
-@keyframes snow-fall {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(0, calc(100vh + 80px), 0); }
-}
-
-@keyframes snow-sway {
-  from { transform: translateX(calc(var(--flake-sway) * -1)) rotate(-25deg); }
-  to { transform: translateX(var(--flake-sway)) rotate(25deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-portfolio-item,
@@ -1028,11 +825,6 @@
   .animate-calendar-slide-next,
   .animate-calendar-slide-prev {
     animation: none !important;
-  }
-  .scroll-reveal-inner {
-    transition: none !important;
-    opacity: 1 !important;
-    transform: none !important;
   }
   .profile-card {
     transform: none !important;
@@ -1044,10 +836,838 @@
   .mobile-ambient-bg > .halloween-fog {
     animation: none;
   }
-  /* Snow can't hang still in mid-air, so it's hidden. The tree's lights stop
-     twinkling through the same media query inside christmas-tree.svg. */
-  .christmas-snow,
-  .mobile-ambient-bg > .christmas-snow {
+}
+
+/* ---------------------------------------------------------------------------
+   Site foundation (2026-12 overhaul). See docs/DESIGN_SYSTEM.md.
+   Magazine layout (concept A) + boutique colour bands (concept B) + short copy
+   (concept C). Everything derives from the active theme's tokens.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Deep band colours, derived from the theme so every theme gets its own. */
+  --band-dark: color-mix(in oklab, #0b0608 82%, var(--primary) 18%);
+  --band-dark-deep: color-mix(in oklab, #070406 88%, var(--primary) 12%);
+  --band-dark-surface: color-mix(in oklab, #150b0f 74%, var(--primary) 26%);
+  --band-dark-fg: color-mix(in oklab, #ffffff 93%, var(--background) 7%);
+  --band-dark-muted: color-mix(in oklab, var(--band-dark-fg) 68%, var(--band-dark) 32%);
+  /* Champagne for kickers, rules and the italic word on dark bands. */
+  --accent-on-dark: color-mix(in oklab, var(--accent) 72%, #fff8ea 28%);
+  --accent-on-light: color-mix(in oklab, var(--accent) 42%, var(--foreground) 58%);
+  --hairline-light: color-mix(in oklab, var(--accent) 36%, var(--border));
+  --hairline-dark: color-mix(in oklab, var(--accent) 34%, rgb(255 255 255 / 0.12));
+  --band-tint: color-mix(in oklab, var(--secondary) 56%, var(--background));
+  --band-pad: clamp(3.5rem, 9vw, 7rem);
+  --band-gutter: clamp(1.25rem, 4vw, 3rem);
+}
+
+.band {
+  position: relative;
+  padding-block: var(--band-pad);
+}
+
+.band-inner {
+  width: min(100% - 2 * var(--band-gutter), 1320px);
+  margin-inline: auto;
+}
+
+.band-light {
+  color: var(--foreground);
+}
+
+.band-tint {
+  background: var(--band-tint);
+  color: var(--foreground);
+}
+
+/* Blush: a soft pink band with light-band text. Christmas puts it between the
+   pine bands so pages rotate pine / white / pink / white / pine instead of
+   being all green (owner: "too much green", "pivot to more of a pink",
+   "lighter", then "in the middle"). */
+.band-blush {
+  --band-blush: #e4a9b8;
+  --card: #f1d0d8;
+  --muted: #f1d0d8;
+  --muted-foreground: #4a3439;
+  --accent-on-light: #6f1624;
+  --hairline-dark: color-mix(in oklab, var(--accent) 55%, transparent);
+  --accent-on-dark: var(--accent-on-light);
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 0%, rgb(255 255 255 / 0.35), transparent 70%),
+    var(--band-blush);
+  color: var(--foreground);
+}
+
+/* Photo frames and focus rings that assume a dark band. */
+.band-blush :is(.home-featured-frame, .svc-featured-photo) {
+  background: var(--muted);
+}
+.band-blush :is(.home-featured-tile:focus-visible .home-featured-frame, .svc-featured-open:focus-visible) {
+  outline-color: var(--ring);
+}
+
+.band-dark {
+  /* Re-map the semantic tokens so ordinary utilities read correctly here. */
+  --background: var(--band-dark);
+  --foreground: var(--band-dark-fg);
+  --card: var(--band-dark-surface);
+  --card-foreground: var(--band-dark-fg);
+  --muted: var(--band-dark-surface);
+  --muted-foreground: var(--band-dark-muted);
+  --secondary: color-mix(in oklab, var(--band-dark-surface) 80%, white 6%);
+  --secondary-foreground: var(--band-dark-fg);
+  --border: rgb(255 255 255 / 0.12);
+  color-scheme: dark;
+  color: var(--foreground);
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 0%, color-mix(in oklab, var(--primary) 26%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%),
+    var(--band-dark);
+}
+
+/* --- Christmas ("Evergreen") band overrides --------------------------------
+   Dark bands become deep pine instead of the primary-tinted near-black, with a
+   faint pine lift top-left and a warm gold glow bottom-right. */
+
+[data-theme="christmas"] {
+  --band-dark: #0f241a;
+  --band-dark-deep: #0a1a13;
+  --band-dark-surface: #173327;
+  --band-dark-fg: #f8f4ea;
+  --accent-on-dark: #e2c47e;
+  --accent-on-light: #8a6a22;
+}
+
+[data-theme="christmas"] .band-dark {
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 0%, rgb(47 112 78 / 0.38), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgb(195 154 62 / 0.12), transparent 70%),
+    var(--band-dark);
+}
+
+/* The top bar (desktop nav and phone header) and the phone bottom bar turn
+   pine as well, so the theme frames every page (owner's choice: "B"). Same token
+   re-map as .band-dark, then the few hard-coded primary-red texts move to
+   gold or cream so they read on pine. The Book button stays cranberry. */
+[data-theme="christmas"] :is(.vt-site-header, .vt-bottom-nav) {
+  --background: var(--band-dark);
+  --foreground: var(--band-dark-fg);
+  --card: var(--band-dark-surface);
+  --card-foreground: var(--band-dark-fg);
+  --muted: var(--band-dark-surface);
+  --muted-foreground: var(--band-dark-muted);
+  --secondary: color-mix(in oklab, var(--band-dark-surface) 80%, white 6%);
+  --secondary-foreground: var(--band-dark-fg);
+  --border: rgb(226 196 126 / 0.22);
+  --nav-glass: rgb(15 36 26 / 0.95);
+  color-scheme: dark;
+  color: var(--foreground);
+}
+
+[data-theme="christmas"] :is(.vt-site-header, .vt-bottom-nav) .text-primary {
+  color: var(--accent-on-dark);
+}
+
+[data-theme="christmas"] .vt-site-header .seasonal-title {
+  color: var(--band-dark-fg);
+}
+
+[data-theme="christmas"] .vt-site-header .seasonal-title .text-accent,
+[data-theme="christmas"] .vt-bottom-nav .text-accent {
+  color: var(--accent-on-dark);
+}
+
+[data-theme="christmas"] .vt-site-header [aria-current="page"],
+[data-theme="christmas"] .vt-bottom-nav .pill-nav-indicator {
+  background: rgb(226 196 126 / 0.13);
+  border-color: rgb(226 196 126 / 0.4);
+}
+
+/* Solid, because the cream page behind a translucent bar turns it grey. */
+[data-theme="christmas"] .vt-site-header {
+  background-color: rgb(15 36 26 / 0.97);
+}
+
+[data-theme="christmas"] .vt-site-header.site-header-shadow {
+  box-shadow: 0 4px 24px -12px rgb(0 0 0 / 0.45);
+}
+
+/* Motif: a fine-line gold wreath before every section kicker (not the h3
+   group labels or the footer's column labels; the footer has its own), and centred
+   on the footer's top edge. A mask, so it takes the text colour. (Was a pine
+   sprig, public/effects/pine-sprig.svg; swapped for the wreath, owner request.) */
+[data-theme="christmas"] .band:not(.site-footer) .kicker:not(h3)::before,
+[data-theme="christmas"] .site-footer::before {
+  content: "";
+  display: inline-block;
+  background: currentColor;
+  -webkit-mask: url("/effects/gold-wreath.svg") center / contain no-repeat;
+  mask: url("/effects/gold-wreath.svg") center / contain no-repeat;
+}
+
+[data-theme="christmas"] .band:not(.site-footer) .kicker:not(h3)::before {
+  width: 1.75em;
+  height: 1.75em;
+  margin-right: 0.6em;
+  vertical-align: -0.55em;
+}
+
+[data-theme="christmas"] .site-footer::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 3.4rem;
+  height: 3.4rem;
+  translate: -50% -50%;
+  color: var(--accent-on-dark);
+}
+
+/* --- Type ---------------------------------------------------------------- */
+
+.kicker {
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent-on-light);
+}
+
+.band-dark .kicker {
+  color: var(--accent-on-dark);
+}
+
+.display {
+  margin-top: 0.5rem;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(2.5rem, 6.4vw, 5.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  text-wrap: balance;
+}
+
+.display-md {
+  font-size: clamp(2.1rem, 4.4vw, 3.75rem);
+  line-height: 1;
+}
+
+.display em {
+  font-style: italic;
+  color: var(--primary);
+}
+
+.band-dark .display em {
+  color: var(--accent-on-dark);
+}
+
+.lead {
+  max-width: 44ch;
+  text-wrap: pretty;
+  font-size: clamp(0.98rem, 1.15vw, 1.1rem);
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.section-intro {
+  display: grid;
+  gap: 1rem 3rem;
+}
+
+.section-intro-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .section-intro {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: end;
+  }
+}
+
+/* Phones: section headers (kicker, title, short lead, arrow link) are centred,
+   to match the centred slot-machine intro at the top of Home. Lists, prices,
+   the footer and long paragraphs (the About bio) stay left-aligned. */
+@media (max-width: 767px) {
+  .section-intro,
+  .ot-intro,
+  .ot-aside,
+  .book-hero-copy,
+  .home-about-copy,
+  .abt-copy > div:first-child,
+  .oil-heading,
+  .oil-details {
+    text-align: center;
+    justify-items: center;
+  }
+
+  main :is(.oil-details, .oil-heading) {
+    justify-items: center;
+  }
+
+  /* "main" outranks the page stylesheets, which load after this file and
+     set align-items: flex-start on the same classes. */
+  main :is(.section-intro-aside, .ot-aside, .book-hero-copy, .home-about-copy) {
+    align-items: center;
+  }
+
+  :is(.section-intro, .ot-aside, .book-hero-copy, .home-about-copy, .oil-heading) .lead {
+    margin-inline: auto;
+  }
+
+  main :is(.oil-pricing, .oil-price-row) {
+    justify-content: center;
+  }
+}
+
+/* A hairline rule, champagne-tinted. */
+.rule {
+  height: 1px;
+  border: 0;
+  background: var(--hairline-light);
+}
+
+.band-dark .rule {
+  background: var(--hairline-dark);
+}
+
+/* --- Ticker ---------------------------------------------------------------- */
+
+.ticker {
+  display: flex;
+  align-items: center;
+  border-block: 1px solid var(--hairline-light);
+  background: color-mix(in oklab, var(--secondary) 55%, transparent);
+}
+
+.band-dark .ticker,
+.ticker.ticker-dark {
+  border-color: var(--hairline-dark);
+}
+
+.ticker-window {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent);
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 48s linear infinite;
+}
+
+.ticker-group {
+  display: flex;
+  align-items: center;
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  padding: clamp(0.7rem, 1.6vw, 1.1rem) 0 clamp(0.7rem, 1.6vw, 1.1rem) clamp(1.25rem, 3vw, 2.5rem);
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.5rem, 3.2vw, 2.5rem);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--primary);
+}
+
+.band-dark .ticker-item {
+  color: var(--accent-on-dark);
+}
+
+.ticker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@keyframes ticker-scroll {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+  .ticker-window {
+    overflow-x: auto;
+  }
+  .ticker-group[aria-hidden] {
     display: none;
+  }
+}
+
+/* --- Footer ---------------------------------------------------------------- */
+
+.site-footer {
+  --band-pad: clamp(3rem, 7vw, 5.5rem);
+}
+
+/* Room under the footer's bottom row for the floating Book button, which
+   rests over the very end of the page. */
+main:has(.book-cta-float) .site-footer {
+  padding-bottom: calc(var(--band-pad) + 3.5rem);
+}
+
+.site-footer-wordmark {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: clamp(2.4rem, 5vw, 3.6rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+}
+
+.site-footer-wordmark em {
+  font-style: italic;
+  color: var(--accent-on-dark);
+}
+
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--hairline-dark);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+/* The site credit: small and dimmed; hover only brightens and underlines. */
+.site-footer-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 24px;
+  opacity: 0.7;
+  text-underline-offset: 3px;
+  transition: opacity 150ms ease, color 150ms ease;
+}
+
+.site-footer-credit:hover,
+.site-footer-credit:focus-visible {
+  opacity: 1;
+  color: var(--band-dark-fg);
+  text-decoration: underline;
+}
+
+.site-footer-credit:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (max-width: 767px) {
+  .site-footer-legal {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Nail slot machine (components/slot-machine). A compact glossy drum: one
+   frame colour (the theme's --primary), champagne metal caps, frosted
+   cylindrical reels where the neighbouring nails curve away above and below.
+   --------------------------------------------------------------------------- */
+
+.slot-section {
+  --slot-metal: linear-gradient(90deg, #6f5424 0%, #b8913f 22%, #f6e3a8 46%, #c79d48 64%, #7a5c27 100%);
+  display: grid;
+  grid-template-areas: "intro" "machine" "result";
+  gap: clamp(1.25rem, 4vw, 2rem);
+  padding-block: clamp(0.5rem, 2vw, 1.5rem) clamp(0.5rem, 2vw, 1rem);
+}
+
+/* Centred at every width: left-aligned on phones it sat off-centre above
+   the centred machine. */
+.slot-intro {
+  grid-area: intro;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.slot-intro .slot-stats {
+  justify-content: center;
+}
+
+.slot-drum-stage {
+  grid-area: machine;
+}
+
+.slot-result {
+  grid-area: result;
+}
+
+/* Desktop: one centred column so the machine is the page's main event and
+   fills the first screen; the gallery starts below it. */
+@media (min-width: 1024px) {
+  .slot-section {
+    justify-items: center;
+    align-content: center;
+    gap: 1.75rem;
+    min-height: calc(100svh - 4rem - 4rem);
+    padding-block: 1rem 3rem;
+    text-align: center;
+  }
+  .slot-intro {
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .slot-heading br {
+    display: none;
+  }
+  .slot-intro-copy {
+    max-width: 52ch;
+  }
+  .slot-drum-stage {
+    width: 100%;
+  }
+  .slot-section .slot-drum {
+    width: min(100%, 980px, calc((100svh - 23rem) * 2.35));
+  }
+}
+
+.page-gradient h2.slot-heading {
+  margin-top: 0.4rem;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(2.6rem, 9vw, 4.75rem);
+  /* 1.04 on phones, where the heading breaks: at 0.92 the "p" of "pick"
+     touched the "f" of "for" on the next line. One line on desktop. */
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+}
+
+@media (min-width: 1024px) {
+  .page-gradient h2.slot-heading {
+    line-height: 0.95;
+  }
+}
+
+.slot-heading em {
+  font-style: italic;
+  color: var(--primary);
+}
+
+.slot-intro-copy {
+  max-width: 40ch;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+}
+
+.slot-stats {
+  display: flex;
+  gap: 2rem;
+  margin-top: 1rem;
+}
+
+.slot-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.slot-stats dd {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 1.9rem;
+  line-height: 1;
+  color: var(--foreground);
+}
+
+.slot-stats dt {
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+}
+
+/* --- The drum ------------------------------------------------------------- */
+
+.slot-drum-stage {
+  display: flex;
+  justify-content: center;
+  padding-block: clamp(2.4rem, 5vw, 3.5rem) 0.5rem;
+}
+
+.slot-drum {
+  --cap: clamp(9px, 2.2vw, 16px);
+  position: relative;
+  width: min(100%, 780px);
+  padding-inline: var(--cap);
+}
+
+.slot-drum-frame {
+  position: relative;
+  padding: clamp(6px, 1.5vw, 11px);
+  border-radius: clamp(14px, 3.2vw, 26px);
+  background:
+    linear-gradient(180deg,
+      color-mix(in oklab, var(--primary) 55%, white) 0%,
+      color-mix(in oklab, var(--primary) 92%, white) 9%,
+      var(--primary) 30%,
+      color-mix(in oklab, var(--primary) 82%, black) 100%);
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 0.5),
+    inset 0 -4px 8px rgb(0 0 0 / 0.28),
+    0 1px 0 rgb(255 255 255 / 0.6),
+    0 30px 50px -26px color-mix(in oklab, var(--primary) 75%, black),
+    0 14px 24px -16px rgb(0 0 0 / 0.45);
+}
+
+/* Specular highlights on the top rail. */
+.slot-drum-frame::before {
+  content: "";
+  position: absolute;
+  inset: 3px 7% auto;
+  height: clamp(3px, 0.7vw, 5px);
+  border-radius: 999px;
+  background:
+    radial-gradient(closest-side, rgb(255 255 255 / 0.95), transparent) 6% 50% / 7% 100% no-repeat,
+    radial-gradient(closest-side, rgb(255 255 255 / 0.85), transparent) 30% 50% / 5% 100% no-repeat,
+    radial-gradient(closest-side, rgb(255 255 255 / 0.85), transparent) 58% 50% / 5% 100% no-repeat,
+    radial-gradient(closest-side, rgb(255 255 255 / 0.95), transparent) 86% 50% / 7% 100% no-repeat;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.slot-drum-reels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(5px, 1.3vw, 10px);
+}
+
+.slot-drum-reel {
+  position: relative;
+  aspect-ratio: 5 / 11;
+  container-type: size;
+  overflow: hidden;
+  border-radius: clamp(5px, 1.2vw, 10px);
+  background: linear-gradient(90deg, #ece8e5 0%, #fbfaf9 30%, #ffffff 55%, #f1eeeb 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.18),
+    inset 0 0 0 2px rgb(255 255 255 / 0.25);
+}
+
+/* Cylinder shading plus a glass sheen, over the nails. */
+.slot-drum-reel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg,
+      transparent 31%, rgb(255 255 255 / 0.5) 34%, rgb(255 255 255 / 0.12) 38%, transparent 44%),
+    linear-gradient(180deg,
+      rgb(20 10 12 / 0.62) 0%,
+      rgb(20 10 12 / 0.2) 16%,
+      transparent 34%,
+      transparent 68%,
+      rgb(20 10 12 / 0.2) 84%,
+      rgb(20 10 12 / 0.62) 100%);
+}
+
+.slot-drum-strip {
+  position: absolute;
+  inset-inline: 0;
+  /* Cells are 58cqh tall; centre the second cell (the landed nail). */
+  top: calc(50cqh - 87cqh);
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.slot-drum-cell {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+}
+
+.slot-drum-nail {
+  position: relative;
+  width: 74%;
+  height: 84%;
+  filter: drop-shadow(0 3px 3px rgb(40 20 25 / 0.28));
+}
+
+/* Champagne axle caps on each side. */
+.slot-drum-cap {
+  position: absolute;
+  top: 50%;
+  width: calc(var(--cap) + 4px);
+  height: 30%;
+  translate: 0 -50%;
+  border-radius: 6px;
+  background: var(--slot-metal);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.6),
+    inset 0 -2px 3px rgb(0 0 0 / 0.3),
+    0 4px 8px -3px rgb(0 0 0 / 0.4);
+}
+
+.slot-drum-cap[data-side="left"] {
+  left: 0;
+}
+
+.slot-drum-cap[data-side="right"] {
+  right: 0;
+}
+
+/* The spin button on top: a champagne-rimmed cap with SPIN on a band of the
+   frame colour. It glows gently until the first spin so it reads as the control,
+   lifts on hover, and stays pressed down while the reels spin. */
+.slot-drum-plunger {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 100%;
+  display: grid;
+  place-items: end center;
+  min-width: 48px;
+  min-height: 44px;
+  translate: -50% 0;
+  margin-bottom: -3px;
+  padding: 6px 6px 0;
+  cursor: pointer;
+  border-radius: 14px;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.slot-drum-plunger:focus-visible {
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+/* Soft halo behind the cap. */
+.slot-drum-plunger::before {
+  content: "";
+  position: absolute;
+  inset: 0 -12px -6px;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--primary) 38%, transparent), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+.slot-drum-stage[data-fresh] .slot-drum-plunger::before,
+.slot-drum-plunger:hover::before,
+.slot-drum-plunger:focus-visible::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot-drum-stage[data-fresh] .slot-drum-plunger::before {
+    animation: slot-cap-glow 2.2s ease-in-out infinite;
+  }
+  .slot-drum-stage[data-fresh] .slot-cap {
+    animation: slot-cap-nudge 2.2s ease-in-out infinite;
+  }
+}
+
+@keyframes slot-cap-glow {
+  0%, 100% { opacity: 0.35; scale: 0.9; }
+  50% { opacity: 1; scale: 1.08; }
+}
+
+@keyframes slot-cap-nudge {
+  0%, 70%, 100% { translate: 0 0; }
+  80% { translate: 0 18%; }
+  88% { translate: 0 0; }
+}
+
+.slot-cap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(66px, 9.5vw, 108px);
+  height: clamp(28px, 3.6vw, 42px);
+  padding-block: clamp(4px, 0.5vw, 6px) clamp(3px, 0.45vw, 5px);
+  border-radius: 9px 9px 3px 3px;
+  background:
+    var(--slot-metal) top / 100% clamp(4px, 0.5vw, 6px) no-repeat,
+    var(--slot-metal) bottom / 100% clamp(3px, 0.45vw, 5px) no-repeat,
+    linear-gradient(180deg,
+      color-mix(in oklab, var(--primary) 62%, white) 0%,
+      var(--primary) 38%,
+      color-mix(in oklab, var(--primary) 72%, black) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 3px 6px -1px rgb(0 0 0 / 0.35);
+  transition: translate 160ms var(--ease-emphasis), filter 200ms ease;
+}
+
+.slot-cap-label {
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-size: clamp(10px, 1.05vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  text-transform: uppercase;
+  color: var(--primary-foreground);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.3);
+}
+
+.slot-drum-plunger:hover .slot-cap {
+  translate: 0 -2px;
+  filter: brightness(1.06);
+}
+
+.slot-drum-plunger:active .slot-cap,
+.slot-drum-stage[data-spinning] .slot-cap {
+  translate: 0 22%;
+  filter: brightness(0.95);
+}
+
+.slot-drum-stage[data-spinning] .slot-drum-plunger {
+  cursor: default;
+}
+
+.slot-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 7.5rem;
+  text-align: center;
+}
+
+/* "Book this set" zooms into place after a spin (while the Spin button glides
+   aside; see NailSlotMachine). */
+@media (prefers-reduced-motion: no-preference) {
+  .slot-book-zoom {
+    animation: slot-book-zoom 700ms cubic-bezier(0.34, 1.45, 0.5, 1) 180ms both;
+  }
+}
+
+@keyframes slot-book-zoom {
+  from {
+    opacity: 0;
+    scale: 0.55;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot-cap {
+    transition: none;
   }
 }

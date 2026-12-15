@@ -21,6 +21,8 @@ type ReminderSlotRow = {
   end_at: string;
   location: string | null;
   notes: string | null;
+  /** Migration 023; missing before it runs, which is why the query selects `*`. */
+  slot_set_id?: string | null;
   booked_by: string;
   booker: { full_name: string } | { full_name: string }[] | null;
 };
@@ -46,6 +48,7 @@ function buildReminderDetails(slot: ReminderSlotRow): BookingNotificationDetails
       normalizeAppointmentLocation(slot.location)
     ),
     notes: slot.notes,
+    slotSetId: slot.slot_set_id ?? null,
   };
 }
 
@@ -66,15 +69,8 @@ export async function sendDueAppointmentReminders(): Promise<{
   const { data: slots, error } = await admin
     .from("appointment_slots")
     .select(
-      `
-      id,
-      start_at,
-      end_at,
-      location,
-      notes,
-      booked_by,
-      booker:profiles!booked_by ( full_name )
-    `
+      // `*` so the reminder keeps working before and after migration 023 (slot_set_id).
+      "*, booker:profiles!booked_by ( full_name )"
     )
     .eq("status", "booked")
     .not("booked_by", "is", null)

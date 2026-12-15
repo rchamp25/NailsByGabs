@@ -109,15 +109,15 @@ export const THEME_CATALOG: ThemeMeta[] = [
   {
     id: "christmas",
     label: "Christmas",
-    description: "Snowy cream, cranberry red, and pine green, with pink Christmas trees, reindeer, and falling snow.",
-    swatches: ["#fbf7f1", "#b3202e", "#e07ba0", "#1d6b43"],
+    description: "Evergreen: pine and blush-pink bands on snowy cream, cranberry and gold, with a nail-ornament tree and snow you can push around.",
+    swatches: ["#fbf8f2", "#0f241a", "#e4a9b8", "#a91d2c", "#c39a3e"],
     email: {
-      background: "#fbf7f1",
-      text: "#1f2a22",
-      muted: "#3e5a48",
-      primary: "#b3202e",
-      primaryText: "#fffaf5",
-      accent: "#1d6b43",
+      background: "#fbf8f2",
+      text: "#16241c",
+      muted: "#445a4c",
+      primary: "#a91d2c",
+      primaryText: "#fffaf3",
+      accent: "#8a6a22",
     },
     // Jan 2 covers Christmas and New Year's.
     seasonal: { defaultRevertMonth: 1, defaultRevertDay: 2 },

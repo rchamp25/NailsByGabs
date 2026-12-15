@@ -1,0 +1,67 @@
+{
+  "_note": "Dropped: the nails are only ~120 px in the photo, so the cut-outs come out soft; wreath-and-bows covers the same designs sharply.",
+  "id": "evergreen-wreath",
+  "source": "scripts/slot-cutouts/inspo-src/IMG_8615.jpg",
+  "nails": {
+    "thumb": {
+      "box": [
+        365,
+        900,
+        555,
+        1040
+      ],
+      "tip": [
+        538,
+        950
+      ]
+    },
+    "index": {
+      "box": [
+        340,
+        670,
+        475,
+        835
+      ],
+      "tip": [
+        455,
+        700
+      ]
+    },
+    "middle": {
+      "box": [
+        485,
+        730,
+        635,
+        875
+      ],
+      "tip": [
+        615,
+        757
+      ]
+    },
+    "ring": {
+      "box": [
+        590,
+        875,
+        735,
+        1010
+      ],
+      "tip": [
+        718,
+        900
+      ]
+    },
+    "pinky": {
+      "box": [
+        685,
+        1015,
+        815,
+        1130
+      ],
+      "tip": [
+        798,
+        1042
+      ]
+    }
+  }
+}

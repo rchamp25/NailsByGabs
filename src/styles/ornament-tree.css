@@ -1,0 +1,628 @@
+/* Christmas "nail-ornament tree" band on Home (components/home/ornament-tree*).
+   Fine gold line art on the dark band; each ornament is one nail cut-out,
+   hung tip down from a gold cap.
+   Motion: the strokes draw in once, ornaments settle in, lights twinkle
+   (opacity only). Nothing moves on hover. Reduced motion: all still. */
+
+.ot-band {
+  --ot-gold: var(--accent-on-dark);
+  --ot-gold-light: color-mix(in oklab, var(--accent-on-dark) 55%, #fffaf0);
+  --ot-gold-deep: color-mix(in oklab, var(--accent) 80%, var(--band-dark-deep));
+  /* Time scale for the draw-in; phones run it quicker. */
+  --ot-t: 1;
+  --band-gutter: clamp(1.25rem, 4vw, 3rem);
+  padding-block: clamp(3.5rem, 7vw, 4.5rem);
+  overflow: hidden;
+  /* Home's featured band (also dark) follows; a fine rule marks the break. */
+  border-bottom: 1px solid var(--hairline-dark);
+}
+
+/* --- Layout -------------------------------------------------------------- */
+
+.ot-layout {
+  display: grid;
+  justify-items: center;
+  row-gap: clamp(1.75rem, 5vw, 2.5rem);
+}
+
+.ot-intro,
+.ot-aside {
+  justify-self: stretch;
+}
+
+.ot-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.ot-aside .lead {
+  text-wrap: balance;
+}
+
+.ot-link {
+  /* Inline, not flex: as flex items the words and the arrow got separate
+     underlines with a gap between them. Padding keeps a 44px tap target. */
+  display: inline-block;
+  padding-block: 0.7rem;
+  line-height: 1.4;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ot-gold);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+}
+
+.ot-link:hover {
+  color: var(--ot-gold-light);
+  text-decoration-color: currentColor;
+}
+
+.ot-link:focus-visible {
+  outline: 2px solid var(--ot-gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Desktop: headline top left, tree in the middle, sentence bottom right. */
+@media (min-width: 1024px) {
+  .ot-layout {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: clamp(2rem, 4vw, 4rem);
+    align-items: stretch;
+  }
+
+  .ot-intro {
+    align-self: start;
+    padding-top: clamp(1rem, 6vh, 4rem);
+  }
+
+  .ot-aside {
+    align-self: end;
+    align-items: flex-end;
+    text-align: right;
+    padding-bottom: clamp(1rem, 6vh, 4rem);
+  }
+}
+
+/* --- Tree box ------------------------------------------------------------ */
+
+.ot-tree {
+  position: relative;
+  aspect-ratio: 600 / 840;
+  width: min(100%, 26rem);
+}
+
+@media (min-width: 768px) {
+  .ot-tree {
+    width: auto;
+    height: min(72svh, 46rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  .ot-tree {
+    height: min(calc(100svh - 9.5rem), 52rem);
+  }
+}
+
+/* A faint warm halo behind the tree (static). */
+.ot-tree::before {
+  content: "";
+  position: absolute;
+  inset: 8% -18% 4%;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 55%,
+    color-mix(in oklab, var(--accent) 16%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.ot-svg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ot-stop-light {
+  stop-color: var(--ot-gold-light);
+}
+
+.ot-stop-mid {
+  stop-color: var(--ot-gold);
+}
+
+.ot-stop-deep {
+  stop-color: var(--ot-gold-deep);
+}
+
+.ot-stop-clear {
+  stop-color: var(--ot-gold);
+  stop-opacity: 0;
+}
+
+.ot-line {
+  fill: none;
+  stroke: url(#ot-gold);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ot-outline {
+  stroke-width: 1.9;
+}
+
+.ot-bough {
+  opacity: 0.6;
+}
+
+.ot-garland {
+  stroke-width: 1.3;
+  opacity: 0.85;
+}
+
+.ot-ray {
+  stroke-width: 1.2;
+  opacity: 0.7;
+}
+
+.ot-ground {
+  stroke: url(#ot-ground);
+  stroke-width: 1.2;
+}
+
+.ot-bauble {
+  stroke-width: 1.4;
+  opacity: 0.9;
+}
+
+@media (max-width: 767px) {
+  /* The tree is drawn smaller here, so keep the lines from going hairline. */
+  .ot-band {
+    --ot-t: 0.6;
+  }
+
+  .ot-line {
+    stroke-width: 2.1;
+  }
+
+  .ot-outline {
+    stroke-width: 2.4;
+  }
+
+  .ot-garland,
+  .ot-ray {
+    stroke-width: 1.7;
+  }
+}
+
+/* --- Star glow and lights ------------------------------------------------- */
+
+.ot-star-glow {
+  position: absolute;
+  z-index: 0;
+  width: 26%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--ot-gold-light) 45%, transparent),
+    transparent 62%
+  );
+  pointer-events: none;
+}
+
+.ot-lights {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ot-light {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+}
+
+.ot-light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fffaf0 0 16%,
+    color-mix(in oklab, var(--ot-gold-light) 75%, transparent) 30%,
+    transparent 70%
+  );
+}
+
+@media (max-width: 767px) {
+  .ot-light {
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+  }
+
+  /* Lighter on phones: every other light. */
+  .ot-light:nth-child(even) {
+    display: none;
+  }
+}
+
+/* --- Ornaments ------------------------------------------------------------ */
+
+.ot-ornaments {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ot-orn {
+  /* --w: width as a percentage of the tree's width (set inline). (left, top)
+     is the top of the cap; the ornament hangs below it. */
+  --size: max(34px, calc(var(--w) * 1%));
+  position: absolute;
+  width: var(--size);
+  aspect-ratio: 140 / 270;
+  margin-left: calc(var(--size) / -2);
+}
+
+.ot-orn-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 40% 40% 50% 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The gold cap on the nail's base, and the thread it hangs from. */
+.ot-orn-cap {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 0;
+  width: 34%;
+  height: 7%;
+  translate: -50% 0;
+  border: 1px solid var(--ot-gold-light);
+  border-radius: 3px 3px 2px 2px;
+  background: linear-gradient(180deg, var(--ot-gold-light), var(--ot-gold) 55%, var(--ot-gold-deep));
+}
+
+.ot-orn-cap::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 1px;
+  height: 160%;
+  background: var(--ot-gold);
+  opacity: 0.85;
+}
+
+/* The nail hangs tip down, like a drop ornament: the cut-outs are tip up, so
+   the frame is turned over and the nail's base sits under the cap. */
+.ot-orn-nail {
+  position: absolute;
+  inset: 5% 0 0;
+  rotate: 180deg;
+  filter:
+    drop-shadow(0 0 1px color-mix(in oklab, var(--ot-gold-light) 70%, transparent))
+    drop-shadow(0 -8px 14px rgb(0 0 0 / 0.45));
+  transition: filter 0.25s ease;
+}
+
+.ot-orn-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Hover only brightens the gold edge; nothing moves and nothing glows. */
+.ot-orn-btn:hover .ot-orn-nail {
+  filter:
+    drop-shadow(0 0 1.5px var(--ot-gold-light))
+    drop-shadow(0 0 0.5px var(--ot-gold-light))
+    drop-shadow(0 -8px 14px rgb(0 0 0 / 0.45));
+}
+
+.ot-orn-btn:focus-visible {
+  outline: 2px solid var(--ot-gold-light);
+  outline-offset: 6px;
+}
+
+/* --- Draw-in (only under the motion flag, so no-JS and reduced motion show
+   the finished tree) ------------------------------------------------------ */
+
+html[data-motion] .ot-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+html[data-motion] .ot-tree:not([data-drawn]) :is(.ot-orn, .ot-light, .ot-star-glow) {
+  opacity: 0;
+}
+
+html[data-motion] .ot-tree[data-drawn] .ot-line {
+  animation: ot-draw calc(var(--ot-t) * 2.2s) cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+html[data-motion] .ot-tree[data-drawn] :is(.ot-ground, .ot-trunk) {
+  animation-duration: calc(var(--ot-t) * 1.2s);
+}
+
+html[data-motion] .ot-tree[data-drawn] .ot-bough {
+  animation-duration: calc(var(--ot-t) * 1.4s);
+  animation-delay: calc(var(--ot-t) * (0.7s + var(--k) * 0.25s));
+}
+
+html[data-motion] .ot-tree[data-drawn] .ot-garland {
+  animation-duration: calc(var(--ot-t) * 1.3s);
+  animation-delay: calc(var(--ot-t) * (1s + var(--k) * 0.25s));
+}
+
+html[data-motion] .ot-tree[data-drawn] .ot-bauble {
+  animation-duration: calc(var(--ot-t) * 1s);
+  animation-delay: calc(var(--ot-t) * 1.3s);
+}
+
+html[data-motion] .ot-tree[data-drawn] :is(.ot-star, .ot-ray) {
+  animation-duration: calc(var(--ot-t) * 1s);
+  animation-delay: calc(var(--ot-t) * 1.5s);
+}
+
+html[data-motion] .ot-tree[data-drawn] .ot-orn {
+  animation: ot-settle calc(var(--ot-t) * 0.9s) cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--ot-t) * (1.1s + var(--i) * 0.11s));
+}
+
+html[data-motion] .ot-tree[data-drawn] :is(.ot-light, .ot-star-glow) {
+  animation: ot-fade calc(var(--ot-t) * 1s) ease-out both;
+  animation-delay: calc(var(--ot-t) * (1.7s + var(--i, 0) * 0.05s));
+}
+
+@keyframes ot-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ot-settle {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes ot-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Twinkle: each light's glow breathes on its own slow cycle (opacity only). */
+@media (prefers-reduced-motion: no-preference) {
+  .ot-light::before {
+    animation: ot-twinkle 4.2s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -0.83s);
+    will-change: opacity;
+  }
+
+  .ot-light:nth-child(3n)::before {
+    animation-duration: 5.4s;
+  }
+
+  .ot-light:nth-child(3n + 1)::before {
+    animation-duration: 3.6s;
+  }
+
+  .ot-star-glow {
+    animation: ot-glow 7s ease-in-out infinite;
+  }
+
+  html[data-motion] .ot-tree[data-drawn] .ot-star-glow {
+    animation:
+      ot-fade calc(var(--ot-t) * 1s) ease-out calc(var(--ot-t) * 1.7s) both,
+      ot-glow 7s ease-in-out calc(var(--ot-t) * 2.7s) infinite;
+  }
+}
+
+@keyframes ot-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ot-glow {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* --- Viewer (portalled to <body>, so it reads :root tokens) ---------------- */
+
+.ot-lb-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: color-mix(in oklab, var(--band-dark-deep) 92%, transparent);
+}
+
+.ot-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: fit-content;
+  height: fit-content;
+  max-width: calc(100vw - 2rem);
+  margin: auto;
+  outline: none;
+}
+
+/* The card. Its background is its own layer so it can fade in while the
+   tapped nail flies into place without fading with it. */
+.ot-lb-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.25rem, 3vw, 1.75rem);
+  width: min(calc(100vw - 2rem), 34rem);
+  padding: clamp(2.25rem, 6vw, 3rem) clamp(1.25rem, 5vw, 2.5rem) clamp(1.75rem, 5vw, 2.25rem);
+  text-align: center;
+}
+
+.ot-lb-card-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 22px;
+  background: var(--band-dark-surface);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--accent-on-dark) 45%, transparent),
+    0 40px 120px -40px rgb(0 0 0 / 0.8);
+}
+
+.ot-lb-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in oklab, var(--band-dark-fg) 75%, transparent);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.ot-lb-close:hover {
+  background: color-mix(in oklab, var(--band-dark-fg) 10%, transparent);
+  color: var(--band-dark-fg);
+}
+
+.ot-lb-close:focus-visible {
+  outline: 2px solid var(--accent-on-dark);
+  outline-offset: 2px;
+}
+
+.ot-lb-kicker {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent-on-dark);
+}
+
+.ot-lb-title {
+  margin-top: 0.3rem;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: clamp(1.7rem, 5vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--band-dark-fg);
+}
+
+/* All five nails, tip up, thumb to pinky. */
+.ot-lb-nails {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(0.4rem, 2vw, 0.9rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ot-lb-nail {
+  width: clamp(3rem, 13vw, 4.6rem);
+  aspect-ratio: 140 / 252;
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.45));
+}
+
+.ot-lb-nail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* The nail that was tapped sits a touch forward, with a fine gold edge; the
+   other four fan out from behind it when the card opens. */
+.ot-lb-nail[data-picked] {
+  position: relative;
+  z-index: 1;
+  filter:
+    drop-shadow(0 0 1px color-mix(in oklab, var(--accent-on-dark) 80%, transparent))
+    drop-shadow(0 10px 14px rgb(0 0 0 / 0.45));
+}
+
+.ot-lb-book {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.4rem;
+  border-radius: 999px;
+  background: var(--accent-on-dark);
+  color: var(--band-dark-deep);
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.ot-lb-book:hover {
+  background: color-mix(in oklab, var(--accent-on-dark) 70%, #fffaf0);
+}
+
+.ot-lb-book:focus-visible {
+  outline: 2px solid var(--accent-on-dark);
+  outline-offset: 3px;
+}

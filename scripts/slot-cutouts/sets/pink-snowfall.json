@@ -1,0 +1,11 @@
+{
+  "id": "pink-snowfall",
+  "source": "scripts/slot-cutouts/inspo-src/IMG_8619.png",
+  "nails": {
+    "thumb":  {"box": [340, 815, 605, 980],  "tip": [575, 850]},
+    "index":  {"box": [235, 565, 365, 780],  "tip": [300, 765]},
+    "middle": {"box": [400, 490, 540, 695],  "tip": [425, 680]},
+    "ring":   {"box": [540, 540, 665, 745],  "tip": [565, 730]},
+    "pinky":  {"box": [685, 585, 805, 735],  "tip": [705, 720]}
+  }
+}

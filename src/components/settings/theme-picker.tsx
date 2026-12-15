@@ -74,7 +74,7 @@ export function ThemePicker({
   const seasonalTheme = seasonalThemeId ? getThemeMeta(seasonalThemeId) : null;
 
   return (
-    <div className="max-w-5xl space-y-4">
+    <div className="space-y-6">
       {schedule && (
         <div className="border-accent/40 bg-card flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2 text-sm">
@@ -93,7 +93,7 @@ export function ThemePicker({
       )}
       <ActionFeedback state={cancelState} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {THEME_CATALOG.map((theme) => {
           const isActive = theme.id === activeThemeId;
           const cardClassName = cn(

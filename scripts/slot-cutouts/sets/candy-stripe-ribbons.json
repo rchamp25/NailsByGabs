@@ -1,0 +1,11 @@
+{
+  "id": "candy-stripe-ribbons",
+  "source": "scripts/slot-cutouts/inspo-src/IMG_8617.jpg",
+  "nails": {
+    "thumb":  {"box": [0, 730, 145, 950],    "tip": [128, 925]},
+    "index":  {"box": [470, 255, 590, 410],  "tip": [490, 272]},
+    "middle": {"box": [370, 210, 495, 405],  "tip": [400, 226]},
+    "ring":   {"box": [285, 230, 410, 445],  "tip": [310, 246]},
+    "pinky":  {"box": [165, 260, 280, 460],  "tip": [205, 276]}
+  }
+}

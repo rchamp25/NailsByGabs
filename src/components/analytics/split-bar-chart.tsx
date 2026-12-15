@@ -34,7 +34,7 @@ export function SplitBarChart({
   return (
     <section
       className={cn(
-        "rounded-xl border border-accent/20 bg-background/75 p-5 shadow-sm backdrop-blur-sm",
+        "rounded-2xl border border-border bg-card p-5 shadow-xs",
         className
       )}
     >

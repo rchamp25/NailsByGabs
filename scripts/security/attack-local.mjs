@@ -76,7 +76,7 @@ const KNOWN_RPCS = new Set([
   "get_taken_slots", "is_owner", "is_site_theme", "log_booking_event", "mark_completed_appointments",
   "release_appointment_slot", "set_loyalty_member", "set_site_theme",
 ]);
-const PUBLIC_CONFIG_KEYS = new Set(["active_theme", "theme_revert_at", "theme_revert_to", "cuticle_oil_order_url", "cuticle_oil_price"]);
+const PUBLIC_CONFIG_KEYS = new Set(["active_theme", "theme_revert_at", "theme_revert_to", "cuticle_oil_order_url", "cuticle_oil_price", "cuticle_oil_sale_active", "cuticle_oil_sale_percent"]);
 
 // ---------------------------------------------------------------------------
 // Reporting

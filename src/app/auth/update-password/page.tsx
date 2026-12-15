@@ -15,7 +15,25 @@ export default async function UpdatePasswordPage() {
   }
 
   return (
-    <AuthPageShell title="New password">
+    <AuthPageShell
+      title="New password"
+      heading={
+        hasSession ? (
+          <>
+            Choose a new <em>password</em>.
+          </>
+        ) : (
+          <>
+            That link <em>expired</em>.
+          </>
+        )
+      }
+      lead={
+        hasSession
+          ? "Then sign in to book."
+          : "Reset links work once. Request a new one below."
+      }
+    >
       <UpdatePasswordForm hasSession={hasSession} />
     </AuthPageShell>
   );

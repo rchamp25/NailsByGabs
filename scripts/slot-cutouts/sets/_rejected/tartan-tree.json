@@ -1,0 +1,119 @@
+{
+  "_note": "Dropped: the photo is a soft video frame; the nude tree nail (ring) blends into the skin and SAM keeps cutting only the painted tree, and the dots nail leaks skin.",
+  "id": "tartan-tree",
+  "source": "scripts/slot-cutouts/inspo-src/IMG_8618.png",
+  "nails": {
+    "thumb": {
+      "box": [
+        155,
+        1015,
+        335,
+        1195
+      ],
+      "tip": [
+        308,
+        1172
+      ]
+    },
+    "index": {
+      "box": [
+        280,
+        725,
+        450,
+        840
+      ],
+      "tip": [
+        300,
+        815
+      ]
+    },
+    "middle": {
+      "box": [
+        380,
+        820,
+        550,
+        960
+      ],
+      "tip": [
+        395,
+        945
+      ],
+      "points": [
+        [
+          440,
+          900
+        ],
+        [
+          480,
+          880
+        ],
+        [
+          420,
+          930
+        ]
+      ],
+      "neg": [
+        [
+          505,
+          962
+        ],
+        [
+          575,
+          942
+        ]
+      ]
+    },
+    "ring": {
+      "box": [
+        432,
+        988,
+        610,
+        1078
+      ],
+      "tip": [
+        445,
+        1052
+      ],
+      "points": [
+        [
+          470,
+          1045
+        ],
+        [
+          530,
+          1035
+        ],
+        [
+          585,
+          1020
+        ]
+      ],
+      "neg": [
+        [
+          600,
+          975
+        ],
+        [
+          650,
+          1030
+        ],
+        [
+          530,
+          1092
+        ]
+      ]
+    },
+    "pinky": {
+      "box": [
+        425,
+        1130,
+        565,
+        1220
+      ],
+      "tip": [
+        440,
+        1200
+      ]
+    }
+  }
+}

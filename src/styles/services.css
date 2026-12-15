@@ -1,0 +1,217 @@
+.band.svc-hero,
+.band.svc-featured {
+  padding-block: clamp(2.5rem, 5vw, 4.75rem);
+}
+
+.svc-featured-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border: 1px solid var(--hairline-dark);
+}
+
+.band.svc-menu {
+  --svc-menu-space: clamp(1.5rem, 3vw, 2.5rem);
+  padding-block: var(--svc-menu-space);
+  background: var(--background);
+}
+
+.svc-menu-grid {
+  display: grid;
+  gap: var(--svc-menu-space);
+}
+
+.svc-group {
+  min-width: 0;
+  padding: clamp(1.25rem, 2.7vw, 2.25rem);
+  border: 1px solid var(--hairline-light);
+  background: var(--band-tint);
+}
+
+.svc-group-title {
+  border-bottom: 1px solid var(--hairline-light);
+  padding-bottom: 0.6rem;
+  font-size: clamp(1.9rem, 3vw, 2.75rem);
+  line-height: 1.05;
+}
+
+.svc-row,
+.svc-edit-row {
+  border-bottom: 1px solid var(--hairline-light);
+  overflow-wrap: anywhere;
+}
+
+.svc-row:last-child,
+.svc-edit-row:last-child {
+  border-bottom: 0;
+}
+
+.svc-row {
+  display: grid;
+  align-content: center;
+  min-height: 3rem;
+  padding-block: 0.55rem;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+}
+
+.svc-row:has(.svc-note) {
+  padding-block: 0.2rem;
+}
+
+.svc-edit-row {
+  padding-block: 0.85rem;
+}
+
+.svc-edit-row input:not([type="hidden"]) {
+  min-height: 2.75rem;
+  background: var(--background);
+}
+
+.svc-line {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0.65rem, 1fr) minmax(0, auto);
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.svc-leader {
+  border-bottom: 1px dotted var(--muted-foreground);
+}
+
+.svc-price {
+  max-width: 14ch;
+  color: color-mix(in oklab, var(--primary) 73%, var(--foreground));
+  font-weight: 650;
+  text-align: right;
+}
+
+.svc-note {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.svc-featured-grid {
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.svc-featured-set {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.svc-featured-photo {
+  aspect-ratio: 3 / 2;
+}
+
+/* Each photo opens the shared lightbox (see ServicesFeaturedSets). Hover only
+   underlines the caption, as on Home; nothing moves. */
+.svc-featured-open {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.svc-featured-frame {
+  display: block;
+}
+
+.svc-featured-set:has(.svc-featured-open:hover) figcaption {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.svc-featured-open:focus-visible {
+  outline: 3px solid var(--accent-on-dark);
+  outline-offset: 3px;
+}
+
+.band.svc-aftercare {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.svc-aftercare-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.svc-aftercare-inner .display {
+  font-size: clamp(2.25rem, 5vw, 4rem);
+}
+
+.svc-aftercare-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  color: color-mix(in oklab, var(--primary) 73%, var(--foreground));
+  font-weight: 650;
+  text-underline-offset: 0.25em;
+}
+
+.svc-aftercare-link:hover {
+  text-decoration: underline;
+}
+
+.svc-aftercare-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 0.2rem;
+}
+
+@media (min-width: 768px) {
+  .svc-menu-grid,
+  .svc-featured-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Centered hero, no photo (owner request). */
+.svc-hero-inner {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  text-align: center;
+}
+
+.svc-hero-inner .display {
+  font-size: clamp(3rem, 7vw, 6.5rem);
+  padding-bottom: 0.08em;
+}
+
+.svc-hero-inner .lead {
+  margin-inline: auto;
+}
+
+/* Centered menu column. */
+.band.svc-menu .band-inner,
+.band.svc-featured .band-inner {
+  width: min(100% - 2 * var(--band-gutter), 1100px);
+}
+
+.svc-aftercare-inner {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* The title band only repeats the phone header's "Services & Pricing", so
+   phones skip it and open on the menu (owner request, 2026-12-15). */
+@media (max-width: 767px) {
+  .band.svc-hero {
+    display: none;
+  }
+}

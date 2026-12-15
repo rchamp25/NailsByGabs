@@ -1,0 +1,11 @@
+{
+  "id": "red-velvet-snow",
+  "source": "scripts/slot-cutouts/inspo-src/IMG_8620.png",
+  "nails": {
+    "thumb":  {"box": [320, 1045, 540, 1190], "tip": [520, 1095]},
+    "index":  {"box": [240, 785, 365, 980],   "tip": [265, 965]},
+    "middle": {"box": [405, 785, 535, 975],   "tip": [430, 960]},
+    "ring":   {"box": [505, 875, 620, 1040],  "tip": [525, 1025]},
+    "pinky":  {"box": [590, 990, 710, 1115],  "tip": [605, 1100]}
+  }
+}

@@ -86,7 +86,13 @@ export function CuticleOilSalePopup({ percent }: { percent: number }) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[calc(100dvh-2rem)] gap-0 overflow-hidden rounded-2xl border-accent/40 bg-card p-0 text-center sm:max-w-md"
+        // Focus the dialog itself on open, not the X: auto-focusing the X drew
+        // its focus ring before anyone had touched the page. Tab still reaches it.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement | null)?.focus();
+        }}
+        className="max-h-[calc(100dvh-2rem)] gap-0 overflow-hidden rounded-2xl outline-none border-accent/40 bg-card p-0 text-center sm:max-w-md"
       >
         {/*
           A full-size tap target for the X, rather than the dialog's small default.
@@ -110,7 +116,7 @@ export function CuticleOilSalePopup({ percent }: { percent: number }) {
               Every scent is {percent}% off for a limited time.
             </DialogDescription>
           </div>
-          <Button asChild size="lg" className="mx-auto rounded-full px-8">
+          <Button asChild size="lg" className="mx-auto min-h-11 rounded-full px-8">
             <Link href="/cuticle-oil" onClick={() => handleOpenChange(false)}>
               Shop cuticle oil
             </Link>

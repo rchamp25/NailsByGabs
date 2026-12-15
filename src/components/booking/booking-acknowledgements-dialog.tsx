@@ -1,5 +1,6 @@
 "use client";
 
+import { BookedSlotSet } from "@/components/booking/slot-set-card";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +29,8 @@ type BookingAcknowledgementsDialogProps = {
   onConfirm: () => void;
   pending: boolean;
   error: string | null;
+  /** Slot machine set being booked with this slot, if any. */
+  slotSetId?: string | null;
 };
 
 export function BookingAcknowledgementsDialog({
@@ -39,6 +42,7 @@ export function BookingAcknowledgementsDialog({
   onConfirm,
   pending,
   error,
+  slotSetId = null,
 }: BookingAcknowledgementsDialogProps) {
   const location = slot
     ? normalizeAppointmentLocation(slot.location)
@@ -62,6 +66,7 @@ export function BookingAcknowledgementsDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          <BookedSlotSet slotSetId={slotSetId} />
           <fieldset className="space-y-3">
             <legend className="text-sm font-medium">Please confirm</legend>
             {activeAcknowledgements.map((acknowledgement) => (

@@ -1,0 +1,11 @@
+{
+  "id": "frosted-snowflake",
+  "source": "scripts/slot-cutouts/inspo-src/IMG_8621.png",
+  "nails": {
+    "thumb":  {"box": [505, 1040, 760, 1205], "tip": [525, 1130]},
+    "index":  {"box": [585, 735, 720, 945],   "tip": [688, 925]},
+    "middle": {"box": [390, 795, 540, 1005],  "tip": [480, 985]},
+    "ring":   {"box": [270, 845, 415, 1035],  "tip": [385, 1020]},
+    "pinky":  {"box": [170, 920, 320, 1065],  "tip": [292, 1045]}
+  }
+}

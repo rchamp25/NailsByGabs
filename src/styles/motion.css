@@ -1,0 +1,85 @@
+/*
+ * Site-wide motion styles. The scroll-reveal engine itself (and the inline
+ * rule that hides reveal targets) is src/components/motion/motion-script.tsx.
+ * Everything here is off when the visitor prefers reduced motion: the
+ * html[data-motion] flag is never set, and the page transitions below are
+ * wrapped in a no-preference query.
+ */
+
+/* --- Headline sheen -------------------------------------------------------
+ * The italic accent word in band headlines is painted with a gradient that
+ * matches its own colour except for a soft light band. The engine slides
+ * that band across once as the headline rises in. At rest the word looks
+ * exactly as before. Skipped in forced-colours mode, where backgrounds are
+ * removed and transparent text would vanish.
+ */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  @media (forced-colors: none) {
+    html[data-motion] .band .display em {
+      background-image: linear-gradient(
+        105deg,
+        currentColor 0 40%,
+        color-mix(in oklab, currentColor 30%, white) 50%,
+        currentColor 60% 100%
+      );
+      background-size: 300% 100%;
+      background-position: 0% 0;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      /* Room for the italic overhang, which background-clip would cut. */
+      padding-inline: 0.06em 0.12em;
+      margin-inline: -0.06em -0.12em;
+    }
+  }
+}
+
+/* --- Page cross-fades -----------------------------------------------------
+ * RouteTransitions starts a View Transition on internal navigation. The old
+ * page fades up and out, and the new one fades up in, while the header and
+ * bottom bar (named below) stay perfectly still. Browsers without View
+ * Transitions keep the simple page-enter animation instead.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: nbg-page-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  ::view-transition-new(root) {
+    animation: nbg-page-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+  }
+  @media (max-width: 767px) {
+    ::view-transition-old(root) {
+      animation-duration: 180ms;
+    }
+    ::view-transition-new(root) {
+      animation-duration: 420ms;
+    }
+  }
+}
+
+.vt-site-header {
+  view-transition-name: site-header;
+}
+.vt-bottom-nav {
+  view-transition-name: bottom-nav;
+}
+
+@supports (view-transition-name: none) {
+  .animate-page-enter {
+    animation: none;
+  }
+}
+
+@keyframes nbg-page-out {
+  to {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+
+@keyframes nbg-page-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}

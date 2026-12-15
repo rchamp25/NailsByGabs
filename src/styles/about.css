@@ -1,0 +1,160 @@
+.abt-hero-band {
+  --band-pad: clamp(2.5rem, 6vw, 5rem);
+}
+
+.abt-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2rem, 4.5vw, 4.5rem);
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .abt-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  }
+}
+
+.abt-portrait {
+  /* A gold rim, no coloured glow under the photo (owner request). */
+  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--accent) 75%, transparent);
+}
+
+.abt-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.abt-bio {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.25rem;
+}
+
+.abt-bio p {
+  max-width: 54ch;
+  font-size: clamp(0.98rem, 1.08vw, 1.06rem);
+  line-height: 1.72;
+  color: color-mix(in oklab, var(--foreground) 86%, var(--background));
+}
+
+.abt-connect-band {
+  --band-pad: clamp(3rem, 7vw, 5.5rem);
+}
+
+.abt-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1rem, 2vw, 1.5rem);
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+
+@media (min-width: 700px) {
+  .abt-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .abt-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.abt-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  height: 100%;
+  padding: clamp(1.35rem, 2.5vw, 1.85rem);
+  border-radius: calc(var(--radius) + 6px);
+  border: 1px solid var(--hairline-light);
+  background: var(--card);
+}
+
+/* On the Christmas pink band the cards stay cream, so they stand off it. */
+.band-blush .abt-card {
+  background: var(--background);
+}
+
+.abt-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--hairline-light);
+}
+
+.abt-card-title {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: clamp(1.45rem, 2.2vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--foreground);
+}
+
+.abt-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-light);
+  background: color-mix(in oklab, var(--secondary) 65%, transparent);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-on-light);
+}
+
+.abt-card-detail {
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.abt-social-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.abt-social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--hairline-light);
+  background: var(--background);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--foreground);
+  transition:
+    border-color var(--duration-fast) var(--ease-luxury),
+    color var(--duration-fast) var(--ease-luxury),
+    background-color var(--duration-fast) var(--ease-luxury);
+}
+
+.abt-social-link:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: color-mix(in oklab, var(--secondary) 55%, var(--background));
+}
+
+.abt-social-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.abt-social-handle {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}

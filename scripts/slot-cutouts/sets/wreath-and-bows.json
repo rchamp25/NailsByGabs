@@ -1,0 +1,11 @@
+{
+  "id": "wreath-and-bows",
+  "source": "scripts/slot-cutouts/inspo-src/IMG_8616.jpg",
+  "nails": {
+    "thumb":  {"box": [70, 780, 390, 995],   "tip": [372, 845]},
+    "index":  {"box": [200, 320, 400, 605],  "tip": [372, 352]},
+    "middle": {"box": [365, 485, 585, 775],  "tip": [556, 510]},
+    "ring":   {"box": [450, 750, 695, 1005], "tip": [668, 772]},
+    "pinky":  {"box": [610, 955, 845, 1145], "tip": [825, 990]}
+  }
+}

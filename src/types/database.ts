@@ -39,6 +39,8 @@ export type AppointmentSlot = {
   created_at: string;
   /** Migration 018; reserved for loyalty members until 24h before. Undefined before 018. */
   members_only?: boolean;
+  /** Migration 023; nail slot machine set the client booked (see lib/slot-sets). Undefined before 023. */
+  slot_set_id?: string | null;
 };
 
 export type SlotWithBooker = AppointmentSlot & {

@@ -1,0 +1,11 @@
+{
+  "id": "peppermint-gingerbread",
+  "source": "scripts/slot-cutouts/inspo-src/IMG_8614.jpg",
+  "nails": {
+    "thumb":  {"box": [435, 815, 570, 970],  "tip": [552, 840]},
+    "index":  {"box": [320, 750, 515, 895],  "tip": [500, 778]},
+    "middle": {"box": [205, 595, 440, 725],  "tip": [428, 640]},
+    "ring":   {"box": [215, 395, 445, 510],  "tip": [432, 462]},
+    "pinky":  {"box": [405, 310, 550, 450],  "tip": [535, 385]}
+  }
+}

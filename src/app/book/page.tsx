@@ -1,18 +1,28 @@
+import { BookHeroPhotos } from "@/components/booking/book-hero-photos";
+
 import { BookingCalendar } from "@/components/booking/booking-calendar";
 import { BookingGate } from "@/components/booking/booking-gate";
+import { SignedOutSlotSet } from "@/components/booking/slot-set-card";
 import { WelcomeBanner } from "@/components/auth/welcome-banner";
-import { ScrollReveal } from "@/components/effects/scroll-reveal";
+import { Band, SectionIntro } from "@/components/site/band";
 import { SiteHeader } from "@/components/site-header";
 import { getSessionProfile } from "@/lib/auth";
+import { getPortfolioView } from "@/lib/portfolio-photos";
+import { pickInSeason } from "@/lib/seasonal-photos";
+import { getActiveThemeId } from "@/lib/theme";
 import {
   isGoogleCalendarConnected,
   isGoogleOAuthConfigured,
 } from "@/lib/services";
+import { resolveSlotSetId } from "@/lib/slot-set-booking";
+import { SLOT_SET_QUERY_PARAM } from "@/lib/slot-sets";
 import { createClient } from "@/lib/supabase/server";
 import {
   normalizeAppointmentLocation,
 } from "@/lib/appointment-locations";
 import type { SlotWithBooker } from "@/types/database";
+
+import "@/styles/book.css";
 
 async function getUpcomingSlots(
   userId: string,
@@ -65,6 +75,7 @@ async function getUpcomingSlots(
       booking_updated_at: row.booking_updated_at,
       completed_at: row.completed_at,
       members_only: row.members_only === true,
+      slot_set_id: row.slot_set_id ?? null,
       booker: booker ?? null,
     } satisfies SlotWithBooker;
   });
@@ -123,10 +134,12 @@ function takenSlot(row: TakenSlotRow): SlotWithBooker {
 export default async function BookPage({
   searchParams,
 }: {
-  searchParams: Promise<{ welcome?: string; google?: string }>;
+  searchParams: Promise<{ welcome?: string; google?: string; [SLOT_SET_QUERY_PARAM]?: string | string[] }>;
 }) {
   const { user, profile } = await getSessionProfile();
-  const { welcome, google } = await searchParams;
+  const params = await searchParams;
+  const { welcome, google } = params;
+  const slotSetId = resolveSlotSetId(params[SLOT_SET_QUERY_PARAM]);
   const slots =
     user && profile
       ? await getUpcomingSlots(user.id, profile.role === "owner")
@@ -138,96 +151,101 @@ export default async function BookPage({
       : false;
   const googleConfigured = isGoogleOAuthConfigured();
 
+  if (!user || !profile) {
+    const [{ featured, gallery }, themeId] = await Promise.all([getPortfolioView(), getActiveThemeId()]);
+    const photos = pickInSeason(featured, gallery, themeId, 2);
+
+    return (
+      <>
+        <SiteHeader title="Book Appointment" />
+        <div className="page-gradient flex flex-1 flex-col">
+          <Band tone="light" className="book-hero" innerClassName="book-hero-inner">
+            <div className="book-hero-copy">
+              <p className="kicker">Webster · Binghamton</p>
+              <h2 className="display">
+                Book your next <em>set</em>.
+              </h2>
+              <p className="lead">Sign in to see Gabs&apos;s open times.</p>
+              <BookingGate />
+              <SignedOutSlotSet initialId={slotSetId} />
+            </div>
+            <BookHeroPhotos photos={photos} />
+          </Band>
+        </div>
+      </>
+    );
+  }
+
+  const isOwner = profile.role === "owner";
+
   return (
     <>
       <SiteHeader title="Book Appointment" />
-      <div className="page-gradient flex flex-1 flex-col gap-6 p-4 pb-28 md:gap-8 md:p-8 md:pb-8">
-        <ScrollReveal>
-          <div className="max-w-3xl">
-          <p className="section-kicker text-muted-foreground text-sm uppercase tracking-widest text-accent">
-            Appointment calendar
-          </p>
-          <h2 className="font-serif mt-1 text-3xl text-primary md:text-5xl">
-            Reserve your spot
-          </h2>
-          <p className="text-muted-foreground rhythm-copy mt-3 text-sm leading-relaxed md:text-base">
-            {profile?.role === "owner"
-              ? "Add open time slots for clients. Booked appointments show client names."
-              : profile?.loyalty_member
-                ? "Choose an open slot and add notes for special requests. Other booked times appear as Taken. Times marked Members only are reserved for you as a loyalty member."
-                : "Choose an open slot and add notes for special requests. Other booked times appear as Taken. Times marked Members only are reserved for loyalty members and open to everyone 24 hours before the appointment."}
-          </p>
-          {profile?.role !== "owner" && user && (
-            <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
-              {["Pick a day", "Choose a slot", "Confirm booking"].map((step, index) => (
-                <li
-                  key={step}
-                  className="rounded-xl border border-accent/25 bg-card/80 px-3 py-2 text-center"
-                >
-                  <span className="text-accent font-medium">{index + 1}.</span>{" "}
-                  {step}
-                </li>
-              ))}
-            </ol>
+      {/* BookingCalendar portals its sticky "Book next" bar into .page-gradient. */}
+      <div className="page-gradient flex flex-1 flex-col">
+        {/* Clients get a white title band (no green under the green header);
+            the owner's calendar keeps its dark one for now. */}
+        <Band tone={isOwner ? "dark" : "light"} className="book-head">
+          <SectionIntro
+            kicker={isOwner ? "Appointments" : "Webster · Binghamton"}
+            title={
+              isOwner ? (
+                <>
+                  Your <em>calendar</em>.
+                </>
+              ) : (
+                <>
+                  Reserve your <em>spot</em>.
+                </>
+              )
+            }
+            lead={
+              isOwner
+                ? "Add open times and manage bookings."
+                : "Tap an open time to book it."
+            }
+            action={<div id="book-set-slot" className="book-set-slot" />}
+          />
+        </Band>
+
+        <Band tone="light" className="book-cal-band" innerClassName="flex flex-col gap-6">
+          <WelcomeBanner show={welcome === "1"} />
+
+          {google === "connected" && isOwner && (
+            <p className="book-note" role="status">
+              Google Calendar connected — appointments will sync automatically.
+            </p>
           )}
-          </div>
-        </ScrollReveal>
 
-        <WelcomeBanner show={welcome === "1" && !!user} />
+          {google === "disconnected" && isOwner && (
+            <p className="book-note" role="status">
+              Google Calendar disconnected. Use Connect to link again.
+            </p>
+          )}
 
-        {google === "connected" && profile?.role === "owner" && (
-          <p
-            className="rounded-xl border border-accent/40 bg-secondary/60 px-4 py-3 text-sm text-primary"
-            role="status"
-          >
-            Google Calendar connected — appointments will sync automatically.
-          </p>
-        )}
+          {google === "error" && isOwner && (
+            <p className="book-note" role="alert">
+              Could not connect Google Calendar. Confirm{" "}
+              <code className="text-xs">https://nailsbygabs.org/api/google/callback</code>{" "}
+              is in Google Cloud Console, then try Reconnect.
+            </p>
+          )}
 
-        {google === "disconnected" && profile?.role === "owner" && (
-          <p
-            className="rounded-xl border border-accent/40 bg-secondary/60 px-4 py-3 text-sm text-primary"
-            role="status"
-          >
-            Google Calendar disconnected. Use Connect to link again.
-          </p>
-        )}
+          {google === "disconnect_error" && isOwner && (
+            <p className="book-note" role="alert">
+              Could not disconnect. Please try again or contact support.
+            </p>
+          )}
 
-        {google === "error" && profile?.role === "owner" && (
-          <p
-            className="rounded-xl border border-primary/40 bg-secondary/60 px-4 py-3 text-sm text-primary"
-            role="alert"
-          >
-            Could not connect Google Calendar. Confirm{" "}
-            <code className="text-xs">https://nailsbygabs.org/api/google/callback</code>{" "}
-            is in Google Cloud Console, then try Reconnect.
-          </p>
-        )}
-
-        {google === "disconnect_error" && profile?.role === "owner" && (
-          <p
-            className="rounded-xl border border-primary/40 bg-secondary/60 px-4 py-3 text-sm text-primary"
-            role="alert"
-          >
-            Could not disconnect. Please try again or contact support.
-          </p>
-        )}
-
-        {!user || !profile ? (
-          <ScrollReveal>
-            <BookingGate />
-          </ScrollReveal>
-        ) : (
-          <ScrollReveal>
-            <BookingCalendar
-              slots={slots}
-              profile={profile}
-              userId={user.id}
-              googleConnected={googleConnected}
-              googleConfigured={googleConfigured}
-            />
-          </ScrollReveal>
-        )}
+          <BookingCalendar
+            slots={slots}
+            profile={profile}
+            userId={user.id}
+            initialSlotSetId={slotSetId}
+            googleConnected={googleConnected}
+            googleConfigured={googleConfigured}
+          />
+        </Band>
       </div>
     </>
   );

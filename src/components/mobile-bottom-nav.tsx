@@ -9,8 +9,8 @@ import { OwnerMenu } from "@/components/owner-menu";
 import {
   isNavItemActive,
   LOYALTY_NAV,
+  MOBILE_PUBLIC_NAV,
   OWNER_MENU_NAV,
-  PUBLIC_NAV,
   type NavItem,
 } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -46,7 +46,7 @@ export function MobileBottomNav({ isOwner = false, showLoyalty = false }: Mobile
 
   // Members see Loyalty as its own tab; for the owner it lives in the Owner menu.
   const items = useMemo(
-    () => (showLoyalty && !isOwner ? [...PUBLIC_NAV, LOYALTY_NAV] : PUBLIC_NAV),
+    () => (showLoyalty && !isOwner ? [...MOBILE_PUBLIC_NAV, LOYALTY_NAV] : MOBILE_PUBLIC_NAV),
     [isOwner, showLoyalty]
   );
   const ownerActive =
@@ -62,7 +62,7 @@ export function MobileBottomNav({ isOwner = false, showLoyalty = false }: Mobile
 
   return (
     <nav
-      className="mobile-bottom-nav pill-nav-shell shrink-0 md:hidden"
+      className="vt-bottom-nav mobile-bottom-nav pill-nav-shell shrink-0 md:hidden"
       aria-label="Main navigation"
     >
       <div className="relative px-2 pt-2 pb-2">

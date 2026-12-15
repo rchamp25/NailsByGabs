@@ -20,7 +20,7 @@ export function AddToCalendarButtons({ slot }: AddToCalendarButtonsProps) {
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="outline" size="sm" className="max-md:min-h-11 rounded-full">
         <a href={links.google} target="_blank" rel="noopener noreferrer">
           <ExternalLink className="size-4" />
           Google Calendar
@@ -30,6 +30,7 @@ export function AddToCalendarButtons({ slot }: AddToCalendarButtonsProps) {
         variant="outline"
         size="sm"
         type="button"
+        className="max-md:min-h-11 rounded-full"
         onClick={() =>
           downloadIcs(`nailsbygabs-${slot.id}.ics`, links.ics)
         }

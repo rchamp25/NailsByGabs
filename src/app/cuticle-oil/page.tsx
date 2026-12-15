@@ -1,14 +1,24 @@
+import Image from "next/image";
+
 import { CuticleOilEditor } from "@/components/cuticle-oil/cuticle-oil-editor";
-import { CuticleOilMenu, CuticleOilOrderButton } from "@/components/cuticle-oil/cuticle-oil-menu";
-import { ScrollReveal } from "@/components/effects/scroll-reveal";
+import {
+  CuticleOilOrderButton,
+  CuticleOilPrice,
+  CuticleOilScents,
+} from "@/components/cuticle-oil/cuticle-oil-menu";
+import { Band } from "@/components/site/band";
 import { SiteHeader } from "@/components/site-header";
 import { getSessionProfile } from "@/lib/auth";
 import { getCuticleOilPage } from "@/lib/cuticle-oil";
+import { CUTICLE_OIL_SIZE } from "@/lib/cuticle-oil-limits";
+import { getActiveThemeId } from "@/lib/theme";
+import "@/styles/cuticle-oil.css";
 
 export default async function CuticleOilPage() {
-  const [{ profile }, oil] = await Promise.all([
+  const [{ profile }, oil, themeId] = await Promise.all([
     getSessionProfile(),
     getCuticleOilPage(),
+    getActiveThemeId(),
   ]);
 
   const isOwner = profile?.role === "owner";
@@ -16,29 +26,36 @@ export default async function CuticleOilPage() {
   return (
     <>
       <SiteHeader title="Cuticle Oil" />
-      <div className="page-gradient flex flex-1 flex-col gap-8 p-4 md:p-8">
-        <ScrollReveal>
-          <div className="mx-auto w-full max-w-4xl text-center">
-            <p className="section-kicker text-sm uppercase tracking-widest text-accent">
-              Aftercare
-            </p>
-            <h2 className="font-serif mt-1 text-3xl text-primary md:text-5xl">
-              Cuticle oil
-            </h2>
-            <p className="text-muted-foreground rhythm-copy mx-auto mt-3 text-sm leading-relaxed md:text-base">
-              Keep your cuticles soft and your set looking fresh between appointments. Pick
-              a scent and order through the form. Every bottle is 30 ml.
-            </p>
-            {!isOwner && oil.ready && (
-              <div className="mt-5">
-                <CuticleOilOrderButton orderUrl={oil.orderUrl} />
-              </div>
-            )}
-          </div>
-        </ScrollReveal>
+      <Band tone="light" className="oil-hero" innerClassName="oil-hero-grid">
+        <div className="oil-heading">
+          <h2 className="display">Cuticle <em>oil</em>.</h2>
+          <span className="lead">Keep your cuticles soft between appointments.</span>
+        </div>
 
-        {isOwner ? <CuticleOilEditor {...oil} /> : <CuticleOilMenu {...oil} />}
-      </div>
+        <div className="oil-image">
+          <Image
+            src="/cuticle-oil/cuticle-oil-banana.webp"
+            alt="Cuticle Oil by Gabs: a glass dropper bottle with a gold cap and a banana label"
+            fill
+            priority
+            sizes="(min-width: 1320px) 700px, (min-width: 768px) 55vw, 100vw"
+            className="object-cover"
+            style={{ objectPosition: "50% 30%" }}
+          />
+        </div>
+
+        <div className="oil-details">
+          <span className="oil-size">{CUTICLE_OIL_SIZE}</span>
+          <CuticleOilPrice price={oil.price} sale={oil.sale} />
+          {!isOwner && oil.ready && <CuticleOilOrderButton orderUrl={oil.orderUrl} />}
+        </div>
+      </Band>
+
+      <Band
+        tone={themeId === "christmas" ? "blush" : "tint"}
+        className="oil-menu" aria-label={isOwner ? "Edit cuticle oil" : "Cuticle oil scents"}>
+        {isOwner ? <CuticleOilEditor {...oil} /> : <CuticleOilScents scents={oil.scents} />}
+      </Band>
     </>
   );
 }

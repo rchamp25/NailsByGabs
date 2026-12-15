@@ -1,0 +1,201 @@
+.band.oil-hero {
+  padding-block: clamp(1.85rem, 5.5vw, 5rem);
+}
+
+.oil-hero-grid {
+  display: grid;
+  grid-template-areas: "heading" "image" "details";
+  gap: clamp(1.1rem, 2.7vw, 2rem);
+}
+
+.oil-heading {
+  grid-area: heading;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.oil-heading .display {
+  font-size: clamp(3.25rem, 7.2vw, 6.5rem);
+}
+
+/* The product photo, on the plain backdrop it was taken on, with a gold rim. */
+.oil-image {
+  grid-area: image;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--muted);
+  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--accent) 75%, transparent);
+}
+
+.oil-details {
+  grid-area: details;
+  display: grid;
+  justify-items: start;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.oil-size,
+.oil-order-status,
+.oil-original-price {
+  color: var(--muted-foreground);
+}
+
+.oil-size {
+  font-size: 0.875rem;
+}
+
+.oil-pricing,
+.oil-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.85rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.oil-pricing {
+  align-items: center;
+}
+
+.oil-price {
+  color: var(--foreground);
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: clamp(2.5rem, 4.6vw, 4rem);
+  font-variant-numeric: lining-nums; /* Cormorant's old-style 9 dropped below the line */
+  line-height: 1;
+}
+
+.oil-original-price {
+  font-size: clamp(1.05rem, 1.65vw, 1.45rem);
+  text-decoration-thickness: 1px;
+}
+
+.oil-sale-badge,
+.oil-order-link {
+  background: var(--accent-on-dark);
+  color: var(--band-dark-deep);
+  font-weight: 650;
+}
+
+.oil-sale-badge {
+  border-radius: 999px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.oil-order-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  margin-top: 0.35rem;
+  padding-inline: 1.15rem;
+  font-size: 0.9rem;
+}
+
+.oil-order-link:hover {
+  background: var(--foreground);
+}
+
+.oil-order-link:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 0.2rem;
+}
+
+/* Light hero, then the scents on the tint band (cards on the page colour). */
+.band.oil-menu {
+  padding-block: clamp(1.5rem, 4vw, 3.25rem);
+}
+
+.oil-scents,
+.oil-editor-card {
+  min-width: 0;
+  padding: clamp(1.25rem, 2.6vw, 2.25rem);
+  border: 1px solid var(--hairline-light);
+  background: var(--background);
+}
+
+.oil-scents-title,
+.oil-editor-title {
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--hairline-light);
+  padding-bottom: 0.65rem;
+  font-size: clamp(1.9rem, 3vw, 2.75rem);
+  line-height: 1;
+}
+
+.oil-scent-list {
+  display: grid;
+  column-gap: 1.75rem;
+}
+
+.oil-scent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.2rem 0.75rem;
+  padding-block: 0.65rem;
+  border-bottom: 1px solid var(--hairline-light);
+  overflow-wrap: anywhere;
+}
+
+.oil-scent-status {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.oil-editor {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.oil-editor-column {
+  display: grid;
+  min-width: 0;
+  gap: 1.5rem;
+}
+
+.oil-editor [data-slot="button"],
+.oil-editor [data-slot="input"],
+.oil-editor label:has(input[type="checkbox"]) {
+  min-height: 2.75rem;
+}
+
+.oil-editor [data-slot="input"] {
+  background: var(--background);
+}
+
+@media (min-width: 768px) {
+  .oil-hero-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-rows: 1fr 1fr;
+    grid-template-areas: "image heading" "image details";
+    column-gap: clamp(2rem, 6.5vw, 6rem);
+    align-items: start;
+  }
+
+  .oil-heading {
+    align-self: end;
+  }
+
+  .oil-image {
+    aspect-ratio: 6 / 5;
+  }
+
+  .oil-editor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .oil-scent-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

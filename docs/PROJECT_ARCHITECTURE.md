@@ -336,11 +336,12 @@ Owner-selectable themes in `/settings`, stored in `app_config.active_theme`, app
 - a full-width ground with leaf piles (`public/effects/thanksgiving-ground.svg`), a seamless repeating tile
 - leaves that fall in small gusts with pauses between them, animated only by CSS (`components/effects/thanksgiving.tsx`, `.thanksgiving-*` in `globals.css`), and hidden for `prefers-reduced-motion`
 
-`christmas` (migration 021) is a light seasonal theme laid out like Thanksgiving:
-- a pink decorated tree with a star, ornaments, garland, presents and twinkling lights (`public/effects/christmas-tree.svg`) between two smaller pink snowy pines (`christmas-pine.svg`) on desktop, and the decorated tree alone on phones. The pink trees were the owner's request. The twinkle is a CSS animation inside the SVG, with its own `prefers-reduced-motion` guard
-- reindeer (`christmas-reindeer.svg`, red nose with a glow that pulses inside the SVG), one on each side of the decorated tree facing it, and one on phones (requested by the owner)
-- a full-width snowy ground (`public/effects/christmas-ground.svg`), a seamless repeating tile
-- snow falling over the whole window behind the page, in a soft icy blue so it shows on the cream background (`components/effects/christmas.tsx`, `.christmas-*` in `globals.css`). Fewer flakes on phones, and none for `prefers-reduced-motion`
+`christmas` (migration 021; redesigned 2026-12 as "Evergreen" for the band design) keeps the site's layout and only re-tints it:
+- tokens: snowy cream light bands, deep pine dark bands (`--band-dark*` overrides under `[data-theme="christmas"]` in `globals.css`), cranberry primary and gold accent
+- a fine-line gold wreath with a bow (`public/effects/gold-wreath.svg`, used as a CSS mask) before every band kicker and centred on the footer's top edge (it replaced the pine sprig, `pine-sprig.svg`, which is kept but unused)
+- interactive snow over the whole page (`components/effects/snow-canvas.tsx`, mounted at body level by the root layout): a canvas whose flakes fall and are pushed away by the cursor or a finger; fewer on phones, none for `prefers-reduced-motion`
+- on Home, a "nail-ornament tree" band after the slot machine: a gold line-art tree hung with 8 single nail cut-outs (tip down, from a gold cap) taken from slot-machine sets. Tapping a nail opens its full five-nail set with "Book this set" (`/book?set=<id>`). `lib/holiday-sets.ts` picks every slot set with season `christmas` or `winter` (seven Christmas inspiration sets as of 2026-12-15); with none it falls back to three year-round sets. Components: `components/home/ornament-tree.tsx` and `ornament-tree-art.tsx`
+- the old cartoon scene (pink trees, reindeer, ground) was retired; its SVGs remain in `public/effects/christmas-*.svg`, and the component is in git history (`components/effects/christmas.tsx`)
 
 Selecting a seasonal theme opens a popup to schedule an automatic switch back. The default is midnight Eastern on the next Nov 1 for Halloween, Dec 1 for Thanksgiving and Jan 2 for Christmas, and the switch-back theme is the owner's current everyday theme.
 

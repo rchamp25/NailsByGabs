@@ -1,0 +1,299 @@
+/* /gallery (src/app/gallery, src/components/portfolio/portfolio-showcase).
+   Plain CSS on the theme tokens only; see docs/DESIGN_SYSTEM.md. The photo
+   band is light (owner request: less green), the closing band tint. */
+
+/* The photo band runs wider than the standard container so big screens fill. */
+.gal-wide {
+  width: min(100% - 2 * var(--band-gutter), 1680px);
+}
+
+.gal-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.25rem, 3vw, 2rem);
+  margin-top: clamp(1.75rem, 4vw, 3rem);
+}
+
+/* --- Filter chips ----------------------------------------------------------- */
+
+.gal-chips {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline: calc(-1 * var(--band-gutter));
+  padding-inline: var(--band-gutter);
+  padding-block: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gal-chips::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .gal-chips {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+}
+
+.gal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--hairline-light);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.gal-chip:hover {
+  border-color: var(--accent);
+}
+
+.gal-chip[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.gal-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.gal-chip-count {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.gal-chip[aria-pressed="true"] .gal-chip-count {
+  color: color-mix(in oklab, var(--primary-foreground) 75%, transparent);
+}
+
+/* --- Photo grid --------------------------------------------------------------- */
+
+.gal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.4vw, 1.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .gal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .gal-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1600px) {
+  .gal-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* The first photo leads at 2 x 2. With it the full set of 81 takes 84 cells,
+   which fills every row at 2, 3, 4 and 6 columns. */
+.gal-grid > .gal-lead {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.gal-lead .gal-tile {
+  height: 100%;
+}
+
+.gal-lead .gal-frame {
+  flex: 1;
+  aspect-ratio: auto;
+  min-height: 0;
+}
+
+/* On phones the lead is the full width, so it keeps the 3:4 shape. */
+@media (max-width: 767px) {
+  .gal-lead .gal-frame {
+    aspect-ratio: 3 / 4;
+  }
+}
+
+.gal-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gal-frame {
+  display: block;
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background: var(--muted);
+  /* A gold rim on the light band, no coloured glow (as on /book). */
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 65%, transparent);
+}
+
+.gal-caption {
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+  transition: color 0.2s ease;
+}
+
+.gal-tile:hover .gal-caption {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.gal-tile:focus-visible {
+  outline: none;
+}
+
+.gal-tile:focus-visible .gal-frame {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* Filter glide: portfolio-showcase.tsx FLIPs .gal-tile (translate + scale from
+   its top-left), never the li, because the li carries the reveal engine's
+   data-reveal="up" animation. */
+
+/* --- Lightbox (portfolio-lightbox.tsx; also used on Home) ------------------- */
+
+.gal-lb-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: color-mix(in oklab, var(--band-dark-deep) 90%, transparent);
+}
+
+/* Centred without a transform, so the photo frame's FLIP transform is the only
+   one in play. */
+.gal-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: fit-content;
+  height: fit-content;
+  max-width: calc(100vw - 2rem);
+  margin: auto;
+  outline: none;
+}
+
+.gal-lb-frame {
+  position: relative;
+  width: min(calc(100vw - 2rem), calc((100dvh - 2rem - 4.6rem) * 3 / 4));
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 1rem;
+  background-color: var(--band-dark-surface);
+  background-repeat: no-repeat;
+  background-size: cover;
+  box-shadow: 0 0 0 1px var(--hairline-dark);
+}
+
+.gal-lb-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, black 45%, transparent);
+  color: white;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.gal-lb-close:hover {
+  background: color-mix(in oklab, black 65%, transparent);
+}
+
+.gal-lb-close:focus-visible {
+  outline: 2px solid var(--accent-on-dark);
+  outline-offset: 2px;
+}
+
+.gal-lb-caption {
+  padding-inline: 0.25rem;
+}
+
+.gal-lb-title {
+  font-size: 1.3rem;
+  line-height: 1.2;
+  color: var(--band-dark-fg);
+}
+
+.gal-lb-tags {
+  font-size: 0.85rem;
+  color: var(--band-dark-muted);
+}
+
+/* --- Closing band ------------------------------------------------------------- */
+
+.gal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+}
+
+.gal-link {
+  /* Inline, not flex: as flex items the words and the arrow got separate
+     underlines with a gap between them. Padding keeps a 44px tap target. */
+  display: inline-block;
+  padding-block: 0.7rem;
+  line-height: 1.4;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.gal-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.gal-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* At least 20px side padding on phones (the shared gutter bottoms out at 16px). */
+.gal-band {
+  --band-gutter: clamp(1.25rem, 4vw, 3rem);
+}

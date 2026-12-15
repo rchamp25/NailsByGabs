@@ -20,6 +20,7 @@ import {
   readBookingNotificationDetails,
   readUpcomingClientBooking,
 } from "@/lib/notifications";
+import { resolveSlotSetId } from "@/lib/slot-set-booking";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -267,7 +268,8 @@ export async function releaseSlot(slotId: string, clientMessage?: string) {
   return { success: true };
 }
 
-export async function bookSlot(slotId: string, notes: string) {
+/** `slotSetId` is the slot machine set; an unknown or retired id books without one. */
+export async function bookSlot(slotId: string, notes: string, slotSetId?: string | null) {
   const { user, profile } = await getSessionProfile();
   if (!user || !profile) {
     return { error: "Please sign in to book." };
@@ -283,10 +285,16 @@ export async function bookSlot(slotId: string, notes: string) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("book_appointment_slot", {
-    p_slot_id: slotId,
-    p_notes: notes || null,
-  });
+  const setId = resolveSlotSetId(slotSetId);
+  const args = { p_slot_id: slotId, p_notes: notes || null };
+  let { error } = await supabase.rpc(
+    "book_appointment_slot",
+    setId ? { ...args, p_slot_set_id: setId } : args
+  );
+  // Before migration 023 the RPC has no set argument; book without the set.
+  if (error?.code === "PGRST202" && setId) {
+    ({ error } = await supabase.rpc("book_appointment_slot", args));
+  }
 
   if (error) {
     return { error: error.message };

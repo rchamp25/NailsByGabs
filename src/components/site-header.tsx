@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { signOut } from "@/app/auth/actions";
+import { PhoneHeaderShell } from "@/components/site/phone-header-shell";
+import { SocialLinks } from "@/components/social-links";
 import { getSessionProfile } from "@/lib/auth";
 
 export async function SiteHeader({
@@ -24,11 +26,20 @@ export async function SiteHeader({
   return (
     <>
     <h1 className="sr-only hidden md:block">{title}</h1>
-    <header className="border-border/60 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-sm transition-[background-color,box-shadow] duration-350 ease-emphasis site-header-shadow md:hidden">
-      <h1 className="seasonal-title font-serif min-w-0 flex-1 truncate text-xl text-foreground">
-        {title}
+    <PhoneHeaderShell className="phone-header vt-site-header border-border/60 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-sm site-header-shadow md:hidden">
+      {/* In the theme's rich colour, like the desktop wordmark. */}
+      <h1 className="seasonal-title font-serif min-w-0 flex-1 truncate text-xl text-primary">
+        {title === "NailsByGabs" ? (
+          <>
+            Nails<span className="text-accent">By</span>Gabs
+          </>
+        ) : (
+          title
+        )}
       </h1>
       {actions}
+      {/* Instagram and TikTok sit at the top of every page (the desktop nav has them too). */}
+      <SocialLinks className="-mr-1 shrink-0" />
       <div className="flex shrink-0 items-center gap-2">
         {!profile ? (
           showSignIn && (
@@ -50,7 +61,7 @@ export async function SiteHeader({
           </form>
         )}
       </div>
-    </header>
+    </PhoneHeaderShell>
     </>
   );
 }

@@ -5,6 +5,8 @@ import { formatOwnerSlotLabel } from "@/lib/booking-display";
 import { formatSlotRange } from "@/lib/dates";
 import { getOwnerNotificationEmail } from "@/lib/owner-contact";
 import { getSiteUrl } from "@/lib/site-url";
+import { slotSetPreviewUrl } from "@/lib/slot-set-booking";
+import { getSlotSet } from "@/lib/slot-sets";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveThemeId } from "@/lib/theme";
@@ -18,6 +20,8 @@ type BookingNotificationDetails = {
   timeRange: string;
   locationLabel: string;
   notes: string | null;
+  /** Saved slot machine set (migration 023); unknown or missing ids are skipped. */
+  slotSetId?: string | null;
 };
 
 export type { BookingNotificationDetails };
@@ -35,12 +39,11 @@ async function getBookingDetails(
   const supabase = await createClient();
   const { data } = await supabase
     .from("appointment_slots")
+    // "*" so slot_set_id (migration 023) is read once it exists without
+    // breaking booking emails before then.
     .select(
       `
-      start_at,
-      end_at,
-      location,
-      notes,
+      *,
       booker:profiles!booked_by ( full_name )
     `
     )
@@ -64,6 +67,7 @@ async function getBookingDetails(
       normalizeAppointmentLocation(data.location as string | null)
     ),
     notes: data.notes,
+    slotSetId: data.slot_set_id ?? null,
   };
 }
 
@@ -125,11 +129,22 @@ function appointmentDetailsHtml(
   return `
       <p><strong>${whenLabel}:</strong> ${escapeHtml(details.timeRange)}</p>
       <p><strong>Location:</strong> ${escapeHtml(details.locationLabel)}</p>
+      ${slotSetHtml(details.slotSetId)}
       ${
         details.notes
           ? `<p><strong>${notesLabel}:</strong> ${escapeHtml(details.notes)}</p>`
           : ""
       }`;
+}
+
+/** "Nail set" line plus the PNG preview strip; empty when there's no known set. */
+function slotSetHtml(slotSetId: string | null | undefined): string {
+  const set = getSlotSet(slotSetId);
+  if (!set) return "";
+  const name = escapeHtml(set.name);
+  return `
+      <p style="margin-bottom:6px"><strong>Nail set:</strong> ${name}</p>
+      <img src="${escapeHtml(slotSetPreviewUrl(set, getSiteUrl()))}" width="240" alt="${name} nail set, thumb to pinky" style="display:block;width:240px;max-width:100%;height:auto;border:0;margin:0 0 12px">`;
 }
 
 function buildOwnerEmailHtml(
@@ -235,7 +250,7 @@ function buildClientCancellationHtml(
     body: `
       <p>Hi ${greeting},</p>
       <p>Your <strong>NailsByGabs</strong> appointment has been cancelled, as you requested.</p>
-      ${appointmentDetailsHtml({ ...details, notes: null }, { whenLabel: "Was scheduled for", notesLabel: "" })}`,
+      ${appointmentDetailsHtml({ ...details, notes: null, slotSetId: null }, { whenLabel: "Was scheduled for", notesLabel: "" })}`,
     ctaLabel: "Book a new time",
     footer: "Changed your mind? Open times are always on the booking page.",
   });
@@ -252,7 +267,7 @@ function buildClientDroppedHtml(
     body: `
       <p>Hi ${greeting},</p>
       <p>Gabs had to cancel your <strong>NailsByGabs</strong> appointment. Sorry for the change of plans!</p>
-      ${appointmentDetailsHtml({ ...details, notes: null }, { whenLabel: "Was scheduled for", notesLabel: "" })}
+      ${appointmentDetailsHtml({ ...details, notes: null, slotSetId: null }, { whenLabel: "Was scheduled for", notesLabel: "" })}
       ${ownerMessageHtml(message, palette)}`,
     ctaLabel: "Book a new time",
     footer: "Pick another open time on the booking page whenever you're ready.",
@@ -545,7 +560,8 @@ export async function readUpcomingClientBooking(
 
     const { data } = await admin
       .from("appointment_slots")
-      .select("start_at, end_at, location, notes, status, booked_by, booker:profiles!booked_by ( full_name )")
+      // "*" so slot_set_id (migration 023) is included once it exists.
+      .select("*, booker:profiles!booked_by ( full_name )")
       .eq("id", slotId)
       .maybeSingle();
 
@@ -571,6 +587,7 @@ export async function readUpcomingClientBooking(
         timeRange: formatSlotRange(data.start_at, data.end_at),
         locationLabel: getLocationShortLabel(normalizeAppointmentLocation(data.location)),
         notes: data.notes,
+        slotSetId: data.slot_set_id ?? null,
       },
     };
   } catch {

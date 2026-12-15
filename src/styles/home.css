@@ -1,0 +1,278 @@
+/* Home page bands (src/app/page.tsx, src/components/home/**).
+   Plain CSS on the theme tokens only; see docs/DESIGN_SYSTEM.md. */
+
+/* Photo bands run wider than the standard 1320px container so 1920 screens
+   fill with pictures instead of side margins. */
+.home-wide {
+  width: min(100% - 2 * var(--band-gutter), 1680px);
+}
+
+/* --- Shared link with an arrow (colour + underline on hover only) --------- */
+
+.home-link {
+  /* Inline, not flex: as flex items the words and the arrow got separate
+     underlines with a gap between them. Padding keeps a 44px tap target. */
+  display: inline-block;
+  padding-block: 0.7rem;
+  line-height: 1.4;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 0.3em;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+.home-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.home-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.band-dark .home-link {
+  color: var(--accent-on-dark);
+}
+
+/* --- Featured work (dark) -------------------------------------------------- */
+
+.home-featured-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.6vw, 1.5rem);
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+
+.home-featured-tile:first-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1024px) {
+  .home-featured-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .home-featured-tile:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+
+.home-featured-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-featured-frame {
+  display: block;
+  position: relative;
+  flex: 1;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--band-dark-surface);
+  /* Hairline only; no coloured glow around photos (owner request). */
+  box-shadow: 0 0 0 1px var(--hairline-dark);
+}
+
+/* The big tile fills its two grid rows on desktop instead of keeping 4:5. */
+@media (min-width: 1024px) {
+  .home-featured-tile:first-child .home-featured-frame {
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+}
+
+.home-featured-caption {
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+  transition: color 0.2s ease;
+}
+
+.home-featured-tile:hover .home-featured-caption {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.home-featured-tile:focus-visible {
+  outline: none;
+}
+
+.home-featured-tile:focus-visible .home-featured-frame {
+  outline: 3px solid var(--accent-on-dark);
+  outline-offset: 3px;
+}
+
+/* --- Ticker strip (dark, full bleed) --------------------------------------- */
+
+.home-ticker-strip {
+  padding: 0;
+  background: var(--band-dark-deep);
+}
+
+.home-ticker-strip .ticker {
+  border-top: 0;
+  background: transparent;
+}
+
+/* --- Prices preview (light) ------------------------------------------------ */
+
+.home-prices-groups {
+  display: grid;
+  gap: 2.5rem;
+  margin-top: clamp(2rem, 4vw, 3rem);
+  padding-top: clamp(2rem, 4vw, 3rem);
+  border-top: 1px solid var(--hairline-light);
+}
+
+@media (min-width: 1024px) {
+  .home-prices-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(3rem, 6vw, 6rem);
+  }
+}
+
+.home-prices-group-title {
+  margin-bottom: 0.5rem;
+}
+
+.home-prices-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.home-prices-row {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(1.5rem, 1fr) auto;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-block: 0.85rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--hairline-light) 55%, transparent);
+}
+
+.home-prices-name {
+  font-size: clamp(1rem, 1.2vw, 1.1rem);
+  color: var(--foreground);
+}
+
+.home-prices-leader {
+  align-self: end;
+  margin-bottom: 0.35em;
+  border-bottom: 1px dotted color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+}
+
+/* Sans with lining figures, like the Services menu: Cormorant's old-style
+   digits bounced up and down, and its size made "+$0.50 per Gem" shout. */
+.home-prices-price {
+  text-align: right;
+  font-size: clamp(0.95rem, 1.1vw, 1.05rem);
+  font-weight: 650;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+/* --- Reviews (dark) -------------------------------------------------------- */
+
+.home-reviews-grid {
+  display: grid;
+  gap: clamp(0.75rem, 1.6vw, 1.25rem);
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+
+/* Three per row; a last row of two splits the width in half, a last single
+   card spans the row, so 5 reviews read as a balanced 3 + 2. */
+@media (min-width: 768px) {
+  .home-reviews-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .home-review {
+    grid-column: span 2;
+  }
+  .home-review:nth-child(3n + 1):nth-last-child(2),
+  .home-review:nth-child(3n + 2):last-child {
+    grid-column: span 3;
+  }
+  .home-review:nth-child(3n + 1):last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.home-review {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin: 0;
+  padding: clamp(1.25rem, 2.4vw, 1.75rem);
+  border: 1px solid var(--hairline-dark);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--band-dark-surface) 80%, transparent);
+}
+
+.home-review-mark {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 2.5rem;
+  line-height: 0.5;
+  color: var(--accent-on-dark);
+}
+
+.home-review-quote {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  line-height: 1.2;
+  color: var(--foreground);
+}
+
+.home-review-by {
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+
+/* --- About teaser (tint) --------------------------------------------------- */
+
+.home-about {
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+}
+
+@media (min-width: 768px) {
+  .home-about {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+
+.home-about-photo {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px var(--hairline-light);
+}
+
+.home-about-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+/* At least 20px side padding on phones (the shared gutter bottoms out at 16px). */
+.home-band {
+  --band-gutter: clamp(1.25rem, 4vw, 3rem);
+}

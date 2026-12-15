@@ -1,7 +1,4 @@
-"use client";
-
 import Image from "next/image";
-import { useRef } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -20,7 +17,7 @@ type ProfileCardProps = {
   sizes?: string;
   /** next/image quality (1-100); the default 75 is fine for thumbnails. */
   quality?: number;
-  /** Extra classes; an aspect-* class here replaces the default 4:5 card shape. */
+  /** Extra classes for the outer portrait frame. */
   className?: string;
 };
 
@@ -34,48 +31,32 @@ export function ProfileCard({
   quality,
   className,
 }: ProfileCardProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  function handleMove(event: React.PointerEvent<HTMLDivElement>) {
-    const card = cardRef.current;
-    if (!card) return;
-
-    const rect = card.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-
-    card.style.setProperty("--tilt-x", `${y * -10}deg`);
-    card.style.setProperty("--tilt-y", `${x * 10}deg`);
-  }
-
-  function resetTilt() {
-    const card = cardRef.current;
-    if (!card) return;
-    card.style.setProperty("--tilt-x", "0deg");
-    card.style.setProperty("--tilt-y", "0deg");
-  }
-
   return (
-    <div
-      ref={cardRef}
-      onPointerMove={handleMove}
-      onPointerLeave={resetTilt}
-      className={cn("profile-card relative aspect-[4/5] overflow-hidden rounded-3xl", className)}
+    <figure
+      data-reveal="up"
+      className={cn(
+        "profile-card overflow-hidden rounded-3xl border border-border bg-card",
+        className
+      )}
     >
-      <Image
-        src={imageSrc}
-        alt={imageAlt}
-        fill
-        sizes={sizes}
-        quality={quality}
-        className="object-cover"
-        style={{ objectPosition: imagePosition }}
-        priority
-      />
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-5">
-        <p className="font-serif text-2xl text-white">{name}</p>
-        <p className="text-sm text-white/80">{subtitle}</p>
+      <div className="relative aspect-[4/3] w-full overflow-hidden">
+        <Image
+          src={imageSrc}
+          alt={imageAlt}
+          fill
+          sizes={sizes}
+          quality={quality}
+          className="object-cover"
+          style={{ objectPosition: imagePosition }}
+          priority
+        />
       </div>
-    </div>
+      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border bg-card px-5 py-3.5 text-sm">
+        <strong className="font-serif text-xl font-semibold text-foreground">
+          {name}
+        </strong>
+        <span className="text-muted-foreground">{subtitle}</span>
+      </figcaption>
+    </figure>
   );
 }

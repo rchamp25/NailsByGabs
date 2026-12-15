@@ -1,0 +1,12 @@
+{
+  "_note": "Rejected: four nails cut cleanly, but the thumb is photographed tip-on and reads as a round blob next to the almond nails.",
+  "id": "fun10",
+  "source": "public/portfolio/Fun10.webp",
+  "nails": {
+    "thumb":  {"box": [970, 460, 1135, 625], "tip": [1000, 600]},
+    "index":  {"box": [795, 1040, 925, 1225],  "tip": [815, 1215]},
+    "middle": {"box": [870, 1160, 1005, 1340], "tip": [890, 1328]},
+    "ring":   {"box": [980, 1180, 1135, 1350], "tip": [995, 1340]},
+    "pinky":  {"box": [1165, 1175, 1300, 1330], "tip": [1185, 1322]}
+  }
+}

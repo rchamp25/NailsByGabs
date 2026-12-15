@@ -169,38 +169,41 @@ export function AppointmentCalendarGrid({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
-        {LOCATION_FILTERS.map((filter) => (
-          <Button
-            key={filter}
-            type="button"
-            size="sm"
-            variant={locationFilter === filter ? "default" : "outline"}
-            className="rounded-full"
-            onClick={() => setLocationFilter(filter)}
-          >
-            {getLocationFilterLabel(filter)}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="flex flex-wrap gap-2">
+          {LOCATION_FILTERS.map((filter) => (
+            <Button
+              key={filter}
+              type="button"
+              size="sm"
+              variant={locationFilter === filter ? "default" : "outline"}
+              className="rounded-full px-4 max-md:min-h-11"
+              onClick={() => setLocationFilter(filter)}
+            >
+              {getLocationFilterLabel(filter)}
+            </Button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-2">
+            <span className="slot-location-webster size-3 rounded-full border" />
+            Webster
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span className="slot-location-binghamton size-3 rounded-full border" />
+            Binghamton
+          </span>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-2">
-          <span className="slot-location-webster size-3 rounded-full border" />
-          Webster
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="slot-location-binghamton size-3 rounded-full border" />
-          Binghamton
-        </span>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-(--hairline-light) py-3">
         <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="icon"
+            className="rounded-full max-md:size-11"
             onClick={() => shiftAnchor(-1)}
             aria-label="Previous"
           >
@@ -210,6 +213,7 @@ export function AppointmentCalendarGrid({
             type="button"
             variant="outline"
             size="icon"
+            className="rounded-full max-md:size-11"
             onClick={() => shiftAnchor(1)}
             aria-label="Next"
           >
@@ -219,6 +223,7 @@ export function AppointmentCalendarGrid({
             type="button"
             variant="ghost"
             size="sm"
+            className="rounded-full max-md:min-h-11"
             onClick={goToToday}
           >
             Today
@@ -228,18 +233,19 @@ export function AppointmentCalendarGrid({
         <p
           key={`${view}-${periodKey}`}
           className={cn(
-            "font-serif text-lg text-primary",
+            "order-last w-full font-serif text-xl text-foreground sm:order-none sm:w-auto md:text-2xl",
             transitionClass[transition]
           )}
         >
           {view === "week" ? formatWeekRange(anchor) : formatMonthYear(anchor)}
         </p>
 
-        <div className="flex rounded-lg border border-accent/30 p-1 transition-shadow duration-350 ease-luxury">
+        <div className="flex rounded-full border border-(--hairline-light) p-1 transition-shadow duration-350 ease-luxury">
           <Button
             type="button"
             size="sm"
             variant={view === "week" ? "default" : "ghost"}
+            className="rounded-full max-md:min-h-11"
             onClick={() => changeView("week")}
           >
             Week
@@ -248,6 +254,7 @@ export function AppointmentCalendarGrid({
             type="button"
             size="sm"
             variant={view === "month" ? "default" : "ghost"}
+            className="rounded-full max-md:min-h-11"
             onClick={() => changeView("month")}
           >
             Month
@@ -269,14 +276,18 @@ export function AppointmentCalendarGrid({
             return (
               <div
                 key={key}
+                data-today={isToday || undefined}
                 className={cn(
-                  "min-h-40 rounded-xl border bg-card/70 p-3",
-                  isToday ? "border-accent/50" : "border-border/70"
+                  "book-day rounded-xl border p-3 sm:min-h-40",
+                  // Phones: an empty day is one short row, not a tall card.
+                  daySlots.length === 0 &&
+                    "flex items-baseline justify-between gap-3 py-2.5 sm:block sm:py-3"
                 )}
               >
                 <p
                   className={cn(
-                    "mb-2 text-sm font-medium",
+                    "text-sm font-medium",
+                    daySlots.length === 0 ? "sm:mb-2" : "mb-2",
                     isToday ? "text-primary" : "text-foreground"
                   )}
                 >
@@ -294,7 +305,7 @@ export function AppointmentCalendarGrid({
           })}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border/70 bg-card/70 p-3">
+        <div className="book-day overflow-x-auto rounded-xl border p-3">
           <div className="mb-2 grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
               <div key={d}>{d}</div>
@@ -313,7 +324,7 @@ export function AppointmentCalendarGrid({
                   className={cn(
                     "min-h-24 rounded-lg border p-1.5",
                     inMonth ? "bg-background/80" : "bg-muted/20 opacity-60",
-                    isToday ? "border-accent/50" : "border-border/50"
+                    isToday ? "border-primary/45" : "border-(--hairline-light)"
                   )}
                 >
                   <p

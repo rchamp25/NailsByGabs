@@ -50,3 +50,9 @@ next-env.d.ts
 
 # Private notes: open security concerns and production details. Never commit these.
 *.private.md
+
+# Inspiration photos for slot-machine cut-outs (other artists; never commit)
+/scripts/slot-cutouts/inspo-src/
+
+# Python bytecode from scripts/slot-cutouts
+__pycache__/

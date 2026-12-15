@@ -41,9 +41,9 @@ export function AnalyticsDashboard({ snapshot }: AnalyticsDashboardProps) {
         : `Monthly completions for ${snapshot.timeframeLabel.toLowerCase()}.`;
 
   return (
-    <div className="flex flex-col gap-8 pb-8">
+    <div className="flex flex-col gap-8">
       <ScrollReveal>
-        <p className="text-muted-foreground rounded-xl border border-accent/15 bg-background/60 px-4 py-3 text-sm leading-relaxed">
+        <p className="text-muted-foreground rounded-2xl border border-border bg-card px-4 py-3 text-sm leading-relaxed shadow-xs">
           Showing{" "}
           <span className="text-foreground font-medium">
             {snapshot.timeframeLabel.toLowerCase()}
@@ -146,7 +146,7 @@ export function AnalyticsDashboard({ snapshot }: AnalyticsDashboardProps) {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <ScrollReveal className="lg:col-span-2">
-          <section className="rounded-xl border border-accent/20 bg-background/75 p-5 shadow-sm backdrop-blur-sm">
+          <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
             <h3 className="font-serif text-xl text-primary md:text-2xl">
               {trendTitle}
             </h3>
@@ -171,7 +171,7 @@ export function AnalyticsDashboard({ snapshot }: AnalyticsDashboardProps) {
         </ScrollReveal>
 
         <ScrollReveal>
-          <section className="rounded-xl border border-accent/20 bg-background/75 p-5 shadow-sm backdrop-blur-sm">
+          <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
             <h3 className="font-serif text-xl text-primary md:text-2xl">
               Outcomes
             </h3>
@@ -206,7 +206,7 @@ export function AnalyticsDashboard({ snapshot }: AnalyticsDashboardProps) {
       </div>
 
       <ScrollReveal>
-        <section className="rounded-xl border border-accent/20 bg-background/75 p-5 shadow-sm backdrop-blur-sm">
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
           <h3 className="font-serif text-xl text-primary md:text-2xl">
             Top site clients
           </h3>

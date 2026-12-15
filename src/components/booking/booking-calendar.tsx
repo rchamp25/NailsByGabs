@@ -17,6 +17,11 @@ import { AddToCalendarButtons } from "@/components/booking/add-to-calendar-butto
 import { AppointmentCalendarGrid } from "@/components/booking/appointment-calendar-grid";
 import { BookingAcknowledgementsDialog } from "@/components/booking/booking-acknowledgements-dialog";
 import { GoogleCalendarConnect } from "@/components/booking/google-calendar-connect";
+import {
+  BookedSlotSet,
+  ChosenSlotSetCard,
+  useChosenSlotSet,
+} from "@/components/booking/slot-set-card";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -51,6 +56,8 @@ type BookingCalendarProps = {
   slots: SlotWithBooker[];
   profile: Profile;
   userId: string;
+  /** Validated `?set=` from the URL (slot machine); null when absent. */
+  initialSlotSetId: string | null;
   googleConnected: boolean;
   googleConfigured: boolean;
 };
@@ -59,20 +66,26 @@ export function BookingCalendar({
   slots,
   profile,
   userId,
+  initialSlotSetId,
   googleConnected,
   googleConfigured,
 }: BookingCalendarProps) {
   const isOwner = profile.role === "owner";
   const isMember = profile.loyalty_member === true;
   const router = useRouter();
+  const { set: chosenSet, clear: clearChosenSet } = useChosenSlotSet(initialSlotSetId, !isOwner);
   const calendarRef = useRef<HTMLDivElement>(null);
   const [bookingBarContainer, setBookingBarContainer] = useState<Element | null>(null);
+  // undefined until mounted, so the set card doesn't render in one place and jump to another.
+  const [setCardContainer, setSetCardContainer] = useState<Element | null | undefined>(undefined);
 
   useEffect(() => {
+    // The page's dark header band has a slot for the chosen set.
+    setSetCardContainer(document.getElementById("book-set-slot"));
     if (isOwner) return;
 
-    // ScrollReveal clips its children. Mount the sticky bar in the page column
-    // so it sticks to the app scroll region above the mobile nav.
+    // Mount the sticky bar at the end of the page column so it sticks to the
+    // app scroll region above the mobile nav.
     setBookingBarContainer(calendarRef.current?.closest(".page-gradient") ?? null);
   }, [isOwner]);
 
@@ -229,12 +242,14 @@ export function BookingCalendar({
     if (!bookTarget) return;
     setBookError(null);
     const booked = bookTarget;
-    const result = await bookSlot(bookTarget.id, notes);
+    const slotSetId = chosenSet?.id ?? null;
+    const result = await bookSlot(bookTarget.id, notes, slotSetId);
     if (result?.error) {
       setBookError(result.error);
       return;
     }
-    setJustBookedSlot(booked);
+    setJustBookedSlot({ ...booked, slot_set_id: slotSetId });
+    if (slotSetId) clearChosenSet();
     closeBookingFlow();
     setSelectedSlot(null);
     router.refresh();
@@ -330,12 +345,12 @@ export function BookingCalendar({
   return (
     <div ref={calendarRef} className="flex flex-col gap-8">
       {isOwner && (
-        <>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <GoogleCalendarConnect
             connected={googleConnected}
             configured={googleConfigured}
           />
-          <Card className="border-accent/30">
+          <Card className="book-panel">
             <CardHeader>
               <CardTitle className="text-primary">Add open slot</CardTitle>
               <CardDescription>
@@ -448,13 +463,22 @@ export function BookingCalendar({
               </form>
             </CardContent>
           </Card>
-        </>
+        </div>
+      )}
+
+      {chosenSet && setCardContainer !== undefined && (
+        setCardContainer
+          ? createPortal(
+              <ChosenSlotSetCard set={chosenSet} onClear={clearChosenSet} />,
+              setCardContainer
+            )
+          : <ChosenSlotSetCard set={chosenSet} onClear={clearChosenSet} />
       )}
 
       {!isOwner && myBookings.length > 0 && (
-        <Card className="border-accent/25 bg-card/80">
+        <Card className="book-panel">
           <CardHeader>
-            <CardTitle className="text-lg text-primary">Your appointments</CardTitle>
+            <CardTitle className="text-2xl text-foreground">Your appointments</CardTitle>
             <CardDescription>
               Add any booking to your personal Google Calendar or download an .ics file.
             </CardDescription>
@@ -464,11 +488,11 @@ export function BookingCalendar({
               </p>
             )}
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+          <CardContent className="grid gap-4 lg:grid-cols-3">
             {myBookings.map((slot) => (
               <div
                 key={slot.id}
-                className="border-border/80 flex flex-col gap-3 rounded-lg border p-4"
+                className="book-day flex flex-col justify-between gap-3 rounded-xl border p-4"
               >
                 <div>
                   <p className="font-medium">
@@ -477,6 +501,7 @@ export function BookingCalendar({
                   <p className="text-muted-foreground mt-1 text-sm">
                     {getLocationShortLabel(slot.location)}
                   </p>
+                  <BookedSlotSet slotSetId={slot.slot_set_id} />
                   {slot.notes && (
                     <p className="text-muted-foreground mt-1 text-sm">
                       Notes: {slot.notes}
@@ -489,6 +514,7 @@ export function BookingCalendar({
                     variant="outline"
                     size="sm"
                     disabled={pending}
+                    className="rounded-full max-md:min-h-11"
                     onClick={() => runAction(() => cancelMyBooking(slot.id))}
                   >
                     Cancel booking
@@ -501,9 +527,9 @@ export function BookingCalendar({
       )}
 
       {!isOwner && justBookedSlot && (
-        <Card className="border-accent/45 bg-card/90 micro-pop">
+        <Card className="book-panel micro-pop">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-primary">
+            <CardTitle className="flex items-center gap-2 text-foreground">
               <CheckCircle2 className="size-5 text-accent" />
               You&apos;re booked!
             </CardTitle>
@@ -515,9 +541,12 @@ export function BookingCalendar({
             <p className="text-sm text-foreground">
               {formatSlotRange(justBookedSlot.start_at, justBookedSlot.end_at)}
             </p>
-            <p className="text-muted-foreground text-sm">
-              {getLocationShortLabel(justBookedSlot.location)}
-            </p>
+            <div>
+              <p className="text-muted-foreground text-sm">
+                {getLocationShortLabel(justBookedSlot.location)}
+              </p>
+              <BookedSlotSet slotSetId={justBookedSlot.slot_set_id} />
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <AddToCalendarButtons slot={justBookedSlot} />
               <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
@@ -531,12 +560,14 @@ export function BookingCalendar({
 
       <div>
         <div className="mb-4 flex items-center gap-2">
-          <CalendarDays className="size-5 text-accent" />
-          <h3 className="font-serif text-xl text-primary">Calendar</h3>
+          <CalendarDays className="size-5 text-accent" aria-hidden />
+          <h3 className="book-cal-title">
+            Open <em>times</em>
+          </h3>
         </div>
 
         {slots.length === 0 ? (
-          <p className="text-muted-foreground rounded-xl border border-dashed border-border p-8 text-center text-sm">
+          <p className="book-day text-muted-foreground rounded-2xl border border-dashed p-8 text-center text-sm">
             {isOwner
               ? "No upcoming slots yet. Add your first open slot above."
               : "No open times right now. Check back soon!"}
@@ -555,9 +586,9 @@ export function BookingCalendar({
       </div>
 
       {activeSlot && (
-        <Card className="border-accent/30">
+        <Card className="book-panel">
           <CardHeader>
-            <CardTitle className="text-lg text-primary">Selected slot</CardTitle>
+            <CardTitle className="text-2xl text-foreground">Selected slot</CardTitle>
             <CardDescription>
               {formatSlotRange(activeSlot.start_at, activeSlot.end_at)} ·{" "}
               {getLocationShortLabel(activeSlot.location)}
@@ -589,6 +620,9 @@ export function BookingCalendar({
                 </span>
               </p>
             )}
+            {activeSlot.status === "booked" && (isOwner || isMine) && (
+              <BookedSlotSet slotSetId={activeSlot.slot_set_id} />
+            )}
             {activeSlot.notes && (isOwner || isMine) && (
               <p className="text-muted-foreground text-sm">
                 Notes: {activeSlot.notes}
@@ -600,6 +634,7 @@ export function BookingCalendar({
                 <Button
                   size="sm"
                   variant="outline"
+                  className="rounded-full max-md:min-h-11"
                   onClick={() => openEditDialog(activeSlot)}
                 >
                   <Pencil className="size-4" />
@@ -610,7 +645,11 @@ export function BookingCalendar({
                 <p className="text-sm text-primary">{bookingCapMessage}</p>
               )}
               {!isOwner && isOpen && !isLockedForMe(activeSlot) && !atBookingCap && (
-                <Button size="sm" onClick={() => openBookingFlow(activeSlot)}>
+                <Button
+                  size="sm"
+                  className="rounded-full px-5 max-md:min-h-11"
+                  onClick={() => openBookingFlow(activeSlot)}
+                >
                   Reserve
                 </Button>
               )}
@@ -621,6 +660,7 @@ export function BookingCalendar({
                     variant="outline"
                     size="sm"
                     disabled={pending}
+                    className="rounded-full max-md:min-h-11"
                     onClick={() =>
                       runAction(() => cancelMyBooking(activeSlot.id))
                     }
@@ -634,6 +674,7 @@ export function BookingCalendar({
                   variant="outline"
                   size="sm"
                   disabled={pending}
+                  className="rounded-full max-md:min-h-11"
                   onClick={() => runAction(() => deleteSlot(activeSlot.id))}
                 >
                   <Trash2 className="size-4" />
@@ -646,6 +687,7 @@ export function BookingCalendar({
                     variant="outline"
                     size="sm"
                     disabled={pending}
+                    className="rounded-full max-md:min-h-11"
                     onClick={() => requestDrop(activeSlot, "release")}
                   >
                     <Undo2 className="size-4" />
@@ -655,6 +697,7 @@ export function BookingCalendar({
                     variant="outline"
                     size="sm"
                     disabled={pending}
+                    className="rounded-full max-md:min-h-11"
                     onClick={() => requestDrop(activeSlot, "delete")}
                   >
                     <Trash2 className="size-4" />
@@ -687,6 +730,9 @@ export function BookingCalendar({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
+            {chosenSet && (
+              <ChosenSlotSetCard set={chosenSet} onClear={clearChosenSet} compact />
+            )}
             <div className="space-y-2">
               <Label htmlFor="notes">Notes (optional)</Label>
               <Textarea
@@ -730,6 +776,7 @@ export function BookingCalendar({
         onConfirm={() => startTransition(handleBook)}
         pending={pending}
         error={bookError}
+        slotSetId={chosenSet?.id ?? null}
       />
 
       <Dialog
@@ -917,7 +964,7 @@ export function BookingCalendar({
       </Dialog>
 
       {nextOpenSlot && bookingBarContainer && createPortal(
-        <div className="pointer-events-none sticky bottom-3 z-30 mt-auto flex justify-center md:hidden">
+        <div className="pointer-events-none sticky bottom-3 z-30 mt-auto flex justify-center px-(--band-gutter) md:hidden">
           <Button
             className="pointer-events-auto w-full rounded-full shadow-lg shadow-primary/15"
             onClick={() => {

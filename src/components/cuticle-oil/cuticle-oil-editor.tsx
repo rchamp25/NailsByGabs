@@ -28,9 +28,8 @@ type Action = (
   formData: FormData
 ) => Promise<CuticleOilActionState>;
 
-const cardClass =
-  "rounded-2xl border border-accent/25 bg-card/90 p-5 shadow-sm backdrop-blur-sm md:p-6";
-const cardTitleClass = "font-serif border-b border-accent/30 pb-3 text-2xl text-primary";
+const cardClass = "oil-editor-card";
+const cardTitleClass = "oil-editor-title";
 
 function ActionMessage({ state }: { state: CuticleOilActionState | null }) {
   if (state?.error) {
@@ -301,7 +300,7 @@ function AddScentForm() {
   );
 }
 
-/** Owner view of /cuticle-oil: the same cards as visitors see, editable in place. */
+/** Owner forms below the public product preview. */
 export function CuticleOilEditor({ scents, price, orderUrl, ready, sale }: CuticleOilPage) {
   if (!ready) {
     return (
@@ -313,14 +312,8 @@ export function CuticleOilEditor({ scents, price, orderUrl, ready, sale }: Cutic
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-4xl gap-6 md:grid-cols-2">
-      <p className="md:col-span-2 rounded-xl border border-accent/30 bg-secondary/60 px-4 py-3 text-sm text-primary">
-        Owner mode — changes appear for visitors as soon as you save. Sign out (or use a
-        private window) to see the visitor view.
-      </p>
-
-      {/* Sized to their fields rather than stretched to the Scents list. */}
-      <div className="space-y-6 md:self-start">
+    <div className="oil-editor">
+      <div className="oil-editor-column">
         <section className={cardClass}>
           <h3 className={cardTitleClass}>Price</h3>
           <PriceForm price={price} />
@@ -330,6 +323,8 @@ export function CuticleOilEditor({ scents, price, orderUrl, ready, sale }: Cutic
           <h3 className={cardTitleClass}>Sale</h3>
           <SaleForm sale={sale} price={price} />
         </section>
+
+        <OrderLinkForm orderUrl={orderUrl} />
       </div>
 
       <section className={cardClass}>
@@ -345,10 +340,6 @@ export function CuticleOilEditor({ scents, price, orderUrl, ready, sale }: Cutic
         )}
         <AddScentForm />
       </section>
-
-      <div className="md:col-span-2">
-        <OrderLinkForm orderUrl={orderUrl} />
-      </div>
     </div>
   );
 }

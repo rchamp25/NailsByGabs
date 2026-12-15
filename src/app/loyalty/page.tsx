@@ -4,9 +4,12 @@ import { redirect } from "next/navigation";
 import { Cake, CalendarHeart, Crown, Ticket, type LucideIcon } from "lucide-react";
 
 import { ScrollReveal } from "@/components/effects/scroll-reveal";
+import { Band, SectionIntro } from "@/components/site/band";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { canSeeLoyalty, getSessionProfile } from "@/lib/auth";
+
+import "@/styles/owner.css";
 
 function formatMemberSince(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -62,76 +65,92 @@ export default async function LoyaltyPage() {
   return (
     <>
       <SiteHeader title="Loyalty" />
-      <div className="page-gradient flex flex-1 flex-col gap-8 p-4 md:p-8">
-        <ScrollReveal>
-          <div className="mx-auto w-full max-w-4xl text-center">
-            <p className="section-kicker text-sm uppercase tracking-widest text-accent">
-              Members only
-            </p>
-            <h2 className="font-serif mt-1 text-3xl text-primary md:text-5xl">
-              {isOwner ? "Loyalty program" : `Welcome, ${firstName}`}
-            </h2>
-            <p className="text-muted-foreground rhythm-copy mx-auto mt-3 text-sm leading-relaxed md:text-base">
-              {isOwner
-                ? "Only clients you mark as loyalty members (on the Clients page) can see this page."
-                : "Thank you for being a NailsByGabs regular. Here's what you get as a loyalty member."}
-            </p>
-            {memberSince && !isOwner && (
-              <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-primary/10 px-3.5 py-1.5 text-sm font-medium text-primary">
-                <Crown className="size-4 text-accent" aria-hidden />
-                Member since {memberSince}
+
+      {/* Members see a white title band; the owner's view keeps the dark one. */}
+      <Band tone={isOwner ? "dark" : "light"} className="own-head-band">
+        <SectionIntro
+          as="h1"
+          size="md"
+          kicker="Members only"
+          title={
+            isOwner ? (
+              <>
+                Loyalty <em>program.</em>
+              </>
+            ) : (
+              <>
+                Welcome, <em>{firstName}.</em>
+              </>
+            )
+          }
+          lead={
+            isOwner
+              ? "Only clients you mark as loyalty members on the Clients page can see this page."
+              : "Thank you for being a NailsByGabs regular. Here's what you get as a loyalty member."
+          }
+          action={
+            memberSince && !isOwner ? (
+              <p className="own-head-badge">
+                <Crown className="size-4 shrink-0" aria-hidden />
+                <span>Member since {memberSince}</span>
               </p>
+            ) : undefined
+          }
+        />
+      </Band>
+
+      <Band tone="light" className="own-body-band">
+        <div className="own-loyalty-layout">
+          <ScrollReveal>
+            {/* Gabs's design of the physical punch card. Mostly text, so it is
+                shown near its native 600px width at high quality. */}
+            <Image
+              src="/loyalty/LoyaltyPunchCard.webp"
+              alt="NailsByGabs loyalty punch card: You're so loyal! Get 15% off on your 9th appointment. Eight numbered punch spots, then a ninth spot marked 15% off."
+              width={600}
+              height={1050}
+              sizes="(min-width: 960px) 320px, 80vw"
+              quality={90}
+              className="mx-auto h-auto w-full max-w-[80vw] rounded-2xl border border-border shadow-sm sm:max-w-xs"
+            />
+          </ScrollReveal>
+
+          <div className="flex flex-col gap-6">
+            <ul className="own-loyalty-perks">
+              {PERKS.map((perk) => (
+                <li key={perk.title}>
+                  <ScrollReveal className={revealFill}>
+                    <section className="h-full rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+                      <div className="flex items-center gap-3 border-b border-border pb-3">
+                        <perk.icon className="size-6 shrink-0 text-primary" aria-hidden />
+                        <h2 className="font-serif text-2xl text-foreground">{perk.title}</h2>
+                      </div>
+                      <div className="mt-4 space-y-2 text-sm leading-relaxed">
+                        {perk.body.map((line, index) => (
+                          <p
+                            key={line}
+                            className={index === 0 ? "text-foreground" : "text-muted-foreground"}
+                          >
+                            {line}
+                          </p>
+                        ))}
+                      </div>
+                    </section>
+                  </ScrollReveal>
+                </li>
+              ))}
+            </ul>
+
+            {!isOwner && (
+              <div>
+                <Button asChild size="lg" className="min-h-11 rounded-full">
+                  <Link href="/book">See open times</Link>
+                </Button>
+              </div>
             )}
           </div>
-        </ScrollReveal>
-
-        <ScrollReveal>
-          {/* Gabs's design of the physical punch card. Mostly text, so it is
-              shown near its native 600px width at high quality. */}
-          <Image
-            src="/loyalty/LoyaltyPunchCard.webp"
-            alt="NailsByGabs loyalty punch card: You're so loyal! Get 15% off on your 9th appointment. Eight numbered punch spots, then a ninth spot marked 15% off."
-            width={600}
-            height={1050}
-            sizes="(min-width: 640px) 320px, 80vw"
-            quality={90}
-            className="mx-auto h-auto w-full max-w-[80vw] rounded-2xl border border-accent/25 shadow-sm sm:max-w-xs"
-          />
-        </ScrollReveal>
-
-        <ul className="mx-auto grid w-full max-w-4xl gap-6 lg:grid-cols-3">
-          {PERKS.map((perk) => (
-            <li key={perk.title}>
-              <ScrollReveal className={revealFill}>
-                <section className="h-full rounded-2xl border border-accent/25 bg-card/90 p-5 shadow-sm backdrop-blur-sm md:p-6">
-                  <div className="flex items-center gap-3 border-b border-accent/30 pb-3">
-                    <perk.icon className="size-6 shrink-0 text-accent" aria-hidden />
-                    <h3 className="font-serif text-2xl text-primary">{perk.title}</h3>
-                  </div>
-                  <div className="mt-4 space-y-2 text-sm leading-relaxed">
-                    {perk.body.map((line, index) => (
-                      <p
-                        key={line}
-                        className={index === 0 ? "text-foreground" : "text-muted-foreground"}
-                      >
-                        {line}
-                      </p>
-                    ))}
-                  </div>
-                </section>
-              </ScrollReveal>
-            </li>
-          ))}
-        </ul>
-
-        {!isOwner && (
-          <div className="mx-auto">
-            <Button asChild size="lg" className="rounded-full">
-              <Link href="/book">See open times</Link>
-            </Button>
-          </div>
-        )}
-      </div>
+        </div>
+      </Band>
     </>
   );
 }

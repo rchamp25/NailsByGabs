@@ -51,7 +51,7 @@ Write it so another agent with no context can continue your work without reading
 | Claude 1 | 2026-10-24 | Codebase review; created this file |
 | Codex 1 | 2026-10-27 | Architecture reconciliation; production-state documentation |
 | Claude 2 | 2026-11-03 | Production Turnstile login incident diagnosis; local Docker setup on the new laptop |
-| Claude 3 | 2026-12-03 | Fresh-clone setup on a new machine; Christmas theme; cuticle oil sale; multi-provider sub-agent rounds (T3 Code) |
+| Claude 3 | 2026-12-03 | Fresh-clone setup on a new machine; Christmas theme; cuticle oil sale; multi-provider sub-agent rounds (T3 Code); nail slot machine |
 
 ### 1.5 House rules
 
@@ -287,6 +287,518 @@ Open items and owner decisions: see `SECURITY_NOTES.private.md` (git-ignored).
 ## 3. Log
 
 <!-- Newest entries first. Use the template in §1.6. -->
+
+### [Claude 3] — 2026-12-15 14:15 EST — 19 new year-round spinner sets from Gabs's photos; Christmas sets refinished; Gemini run paused
+
+**Commits:** uncommitted
+**Files touched:**
+- Data: `src/lib/slot-sets-data.ts` (19 new `season: null`, `source: "portfolio"` sets, 22 year-round in total)
+- Assets: `public/slot-nails/<id>/` for the 19 new sets. Also refinished: the 3 existing year-round sets and 5 Christmas sets (wreath-and-bows, golden-bow-plaid, frosted-snowflake, candy-stripe-ribbons, pink-snowfall).
+- Tooling: new `scripts/slot-cutouts/finish.py`; README step 4b; 19 prompt files in `scripts/slot-cutouts/sets/`
+
+**Technical explanation**
+- Owner wanted 20 or more spinner sets, finished to look like the Gemini redraws, without the Gemini quota (about 2 images per 5 hours).
+- New sets are cut from Gabs's own portfolio photos with `cutout.py` (SAM, local). The thumb is usually borrowed from the other hand in stacked-hands photos.
+- `finish.py` then:
+  - remaps each nail row by row into a fixed symmetric almond outline per finger, averaged from the two Gemini sets (red-velvet-snow, peppermint-gingerbread);
+  - applies one exposure gain per set;
+  - adds dome shading and a gloss streak;
+  - removes lamp glare (white top-hat, with small round dots protected).
+  `:nospec` skips glare removal for designs with white paint.
+- Dropped photos:
+  - 3DBlooming, Fun6, Fun14: SAM kept taking skin.
+  - IMG_6908, IMG_7122, Fun7: smeared or bare nails.
+  - 3DFun2: glare streaks.
+- Christmas: the 5 non-Gemini sets were refinished from their original cut-outs with `:nospec`. The originals are backed up in scratch `orig-cutouts/`.
+- The scheduled Gemini resume task is paused (`enabled: false`). It is no longer needed.
+- Cut-outs were done by Codex and Grok delegates in scratch. The owner's laptop could not handle four SAM jobs at once, so run one at a time.
+
+**Verification**
+- `vitest run`: 74/74 pass. `tsc --noEmit` and eslint on the slot files: clean.
+- Every set was reviewed by eye on contact sheets.
+- Pre-deploy check, 14:45 EST:
+  - `npm run lint`, `tsc --noEmit`, `vitest` (74/74) and `npm run build` all pass.
+  - Ran the production build (`next start`) against local Supabase with Playwright, at 1440 and 390 px.
+  - All 174 slot-nail assets (29 sets) return 200, with no stray folders.
+  - `/`, `/services`, `/about`, `/gallery`, `/book`, `/cuticle-oil`, `/loyalty`, `/auth/login` and `/auth/signup` return 200; an unknown path returns 404.
+  - Christmas theme: the spinner loads only the 7 Christmas sets and the tree renders.
+  - Cherry Studio: the spinner loads only the 22 year-round sets and shows "22 sets" and "Gabs has done".
+  - No page errors. The only failed request was a 404 for `/_vercel/insights/script.js`, which is expected off Vercel.
+  - The theme was restored to `christmas`, and Supabase and the server were stopped.
+
+**Open items / handoff**
+- `public/slot-nails` is now about 4.6 MB over 29 sets. Nails load one at a time, so that's fine.
+
+### [Claude 3] — 2026-12-15 13:10 EST — Holiday spinner sets stay in their own season; faster nail-set pipeline
+
+**Commits:** uncommitted
+**Files touched:**
+- Logic: `src/lib/slot-sets.ts` (`getSlotPool`)
+- Tests: `src/lib/slot-sets.test.ts`
+
+**Technical explanation**
+- Owner request: holiday nail sets should only show in their own season.
+- `getSlotPool` now returns only year-round sets (`season: null`) for every non-seasonal theme. It does the same for a seasonal theme with fewer than `MIN_SEASONAL_SETS` sets of its own, which is Halloween and Thanksgiving today.
+  - Before, both cases returned every set, so Christmas nails could come up in summer.
+  - If no year-round sets existed at all it falls back to every set, so the machine is never empty.
+- The Christmas tree (`holiday-sets.ts`) is unchanged.
+
+*Nail-set pipeline (scratch only, nothing in the repo).*
+- The Gemini redraw quota allows about 2 images per ~5 hours. One image per nail meant one set every ~12 hours.
+- The resume task now asks Gemini for one image per set: five nails in a row on white. The new scratch `fixup-gemini/_work/split_strip.py` cuts that image into the five finger WebPs. It was self-tested on a synthetic strip.
+- For year-round sets the better source is Gabs's own `public/portfolio` photos through `scripts/slot-cutouts/cutout.py`: local, no quota, and her real work.
+  - Pilot: `IMG_7027` (neon dots and stripes), with the thumb borrowed from the other hand. SAM IoU was 0.99 or more on all five nails and the result is clean.
+  - Output is in scratch only, not installed.
+
+**Verification**
+- `vitest run`: 74/74 pass. The "reading 'config'" failure came from a lowercase `c:` cwd; running from a `C:\` cwd fixes it.
+
+**Open items / handoff**
+- Owner to confirm cutting about 17 more year-round sets from portfolio photos so the spinner reaches 20 or more.
+- Halloween (IMG_7829, 7856, 7939, 7968, 8047) and Fourth of July (IMG_6198, Fun11) portfolio photos could become seasonal sets.
+
+### [Claude 3] — 2026-12-15 13:45 EST — Theme check after today's changes; Thanksgiving text halos for the new light bands
+
+**Commits:** uncommitted
+**Files touched:** `src/app/globals.css` (Thanksgiving section), `src/lib/themes.ts` (Christmas description and swatches)
+
+**Technical explanation**
+- *Check.* Every theme (Cherry Studio, Pearl, Flower, Halloween, Thanksgiving) was viewed on Home (top and featured), Services, About and login, signed out at 1440.
+  - Everyday themes look right. The blush band is Christmas-only, so their featured bands stay the theme's dark band, and white heroes, glow-free photos and the new login all carry over.
+  - Halloween stays all dark, as designed.
+- *Switching.* As the owner, picking Cherry Studio in Settings applied in about 0.2s with no page reload (the header and `data-theme` update through `revalidatePath`), and showed "Site theme updated for all visitors". Seasonal themes still open the switch-back dialog.
+- *Thanksgiving fix.* Its tree scene sits behind see-through page sections, and the text halo only covered the old class names (`.section-kicker`, `.rhythm-copy`). Today's light About and login bands put the new `.kicker`, `.display`, `.lead` and `.abt-bio p` text straight over the trees. The halo now covers those in light, tint, auth and slot sections, and the lead and bio use the darker text colour. The italic accent word is painted through its letters (the shimmer in `motion.css`), so a text-shadow showed through it as a ghost; it gets the halo as a `filter: drop-shadow` instead.
+- The Christmas picker card now mentions the blush-pink bands and shows a pink swatch.
+
+**Verification:** tsc and eslint clean; vitest 73/73. Thanksgiving About, login and Services re-checked. The local `active_theme` was switched only for the check and set back to `christmas`.
+
+### [Claude 3] — 2026-12-15 13:15 EST — Branded 404; white title band on signed-in Book and member Loyalty
+
+**Commits:** uncommitted
+**Files touched:** new `src/app/not-found.tsx`, new `src/styles/not-found.css`, `src/app/book/page.tsx`, `src/app/loyalty/page.tsx`, `src/styles/owner.css`
+
+**Technical explanation**
+- *404.* Unknown URLs showed Next's bare "404 | This page could not be found" with no way back. `not-found.tsx` now renders inside the site layout: header, a light band with the kicker "Page not found", "This page *wandered off*.", one line, and links to Book (primary), Gallery and Home, then the footer.
+- *Signed-in Book and member Loyalty.* Their title bands were dark, so they sat green on green under the pine header, as Services and About did. For clients they are now `tone="light"`. The owner's views (Calendar on /book, Loyalty program) keep the dark band; the owner pages are left for later at the owner's request. The "Member since" badge has light-band colours.
+
+**Verification:** tsc and eslint clean; vitest 73/73. Edge 1440 / WebKit 393 checked: 404 on both; as the local client, /book, /book?set=… and /loyalty, with the client made a loyalty member temporarily in the local DB and then reverted. No page errors.
+
+**Open items:** the owner pages (Calendar, Clients, Stats, Photos, Theme, owner Loyalty) still open on a dark band.
+
+### [Claude 3] — 2026-12-15 12:50 EST — Book tab on desktop, white login page with blush card, photo picker label
+
+**Commits:** uncommitted
+**Files touched:** `src/lib/nav.ts`, `src/components/desktop-nav.tsx`, `src/components/auth/auth-page-shell.tsx`, `src/styles/auth.css`, `src/components/photos/photo-manager.tsx`, `src/app/photos/page.tsx`
+
+**Technical explanation**
+- *Booking easier to find.* The owner found the desktop Book entry hidden: the only obvious one was the floating corner button. The header's "Book ↗" read like an external link.
+  - Book is now a desktop tab too (no longer `mobileOnly`); the owner still gets her Calendar tab instead.
+  - The header button is "Book appointment" with a calendar icon, shortened to "Book" below `xl`.
+  - Below `lg` the header's social icons hide (they're in the footer), so every tab fits down to the `md` breakpoint (checked at 800, 1024 and 1440).
+- *Login.* The owner asked to drop the red glow and make it white with a pink login window. `.auth-band` is now a light band with no primary radial glows, `.auth-intro` lost `band-dark`, the photos have a gold rim, and "Back to site" uses light tokens. In December the card is a soft blush (`#f8e4e9`) with a gold rim; the mid pink `#e4a9b8` was "way too strong" here. Other themes keep their card. On wide screens the two columns had been pinned to the far edges with a big gap between them. The grid is now one centred block, at most 68rem wide (card 26rem, gap up to 5rem), and the photos run the intro's full width. From 1800px (e.g. 2560×1440) the block grows to 84rem with a 30rem card and a 6.5rem headline.
+- *Pink sweatshirt photo.* The owner doesn't want `IMG_8049` ("Stripes and Polka dots") leading the preview spots (Home Featured work, Book and auth photos), but it stays in the gallery. Production has a `portfolio_photos` row with `featured = true`, so only the owner's Photos page can change it. It was set `featured = false` in the **local** DB only. The Photos checkbox still said "Show in the moving carousel" (the carousel is gone); it now reads "Feature on Home and Book (still shows in the gallery)", and the filter reads "Featured (n)".
+
+**Verification:** tsc and eslint clean; vitest 73/73. Edge 1440, 1024 and 800 header, and Edge 1440 / WebKit 393 login and signup render with no page errors. Locally, Home and Book now lead with `IMG_7939`.
+
+**Open items:** on production, Gabs needs to uncheck "Feature on Home and Book" for the Stripes and Polka dots photo on /photos (prod was only read, not changed).
+
+### [Claude 3] — 2026-12-15 12:20 EST — No coloured glows under photos; Services/About heroes light; Christmas pink band
+
+**Commits:** uncommitted
+**Files touched:** `src/styles/{about,services,home,gallery,auth,ornament-tree}.css`, `src/app/globals.css`, `src/components/site/band.tsx` (new `blush` tone), `src/app/page.tsx`, `src/app/services/page.tsx`, `src/app/about/page.tsx`
+
+**Technical explanation**
+- *Glows.* At the owner's request, every coloured glow under or around a photo is gone:
+  - About portrait: gold rim only.
+  - Services featured photos and Home featured frames: hairline only.
+  - Gallery lightbox and auth photo: hairline only.
+  - Auth card and `.profile-card`: no tinted drop shadow.
+  - Tree nails and the tree's set viewer: no gold halo or inner glow; the dark depth shadow and the fine gold edge stay, and hover brightens the edge.
+  - Slot-machine shadows and the Spin cap's pulse are object shading and a control cue, so they are unchanged.
+- *Less green.* The Services and About heroes are now `tone="light"`, so a dark band no longer sits right under the pine header. `.abt-bio` text now follows `--foreground`.
+- *Pink.* The owner wanted more red but disliked deep cranberry, then asked for pink, "lighter", then "somewhere in the middle". The new Band tone `blush` (`.band-blush`, `#e4a9b8`) uses light-band text, with a deep-cranberry `--accent-on-light` for the kicker and links. In December these bands use `blush`: Home's featured band (and the reviews band once it shows) and Services' featured band, where other themes keep `dark`; and, on request ("cuticle oil and about pages could use some more pink"), Cuticle Oil's scents band and About's "Two studios" band, where other themes keep `tint`. About's cards stay cream on the pink. Pages now rotate pine header / white / pine tree / white / pink / white / pine footer.
+
+**Verification:** tsc and eslint clean; vitest 73/73 (the first run after clearing `node_modules/.vite` fails with "reading 'config'", and the next run passes). Edge 1440 and WebKit 393 on Home and Services show the pink band, photo rims and no glows, with no page errors. The footer stays pine.
+
+**Open items:** the owner asked "why is there a white strip?"; asked where.
+
+### [Claude 3] — 2026-12-15 11:55 EST — Christmas slot nails re-drawn with Gemini image generation (2 of 7 sets so far)
+
+**Commits:** uncommitted
+**Files touched:** `public/slot-nails/red-velvet-snow/*`, `public/slot-nails/peppermint-gingerbread/*` (5 nails + `preview.png` each)
+
+**Technical explanation**
+The owner found most of the Christmas cut-outs "funky": blurry, squashed, tilted or ragged, because they came from low-resolution screenshots. The OpenAI image API was out (no credits, and the owner won't add any). A local reshaping script was tried too; it gave clean almond outlines but left the blurry paint. The owner chose Gemini instead: an Antigravity (Gemini) delegate used its built-in image generation, with no paid API. For each nail it regenerates a clean, straight-on, glossy almond gel nail with the same design on pure white. Then it cuts the nail out with rembg u2net, fills holes, feathers the edge by 1.2 px, removes the white fringe, trims, and saves a 480 px transparent WebP. The fixes were copied in, and `preview.png` was rebuilt with `cutout.py`'s `make_preview`. The old cut-outs are backed up outside the repo. The peppermint-gingerbread index nail was regenerated once, to put the candy cane hook back at the top and take out invented dots. Both sets are now AI redraws of other artists' designs.
+
+**Verification:** an original-vs-fixed sheet was checked for each set. tsc, eslint and vitest were not re-run, because only image files changed.
+
+**Open items:**
+- The other 5 sets (`wreath-and-bows`, `golden-bow-plaid`, `frosted-snowflake`, `candy-stripe-ribbons`, `pink-snowfall`) are blocked: Gemini's image quota ran out after 2 images (429, resets about 5 hours later). A scheduled run at 17:00 EST resumes them and reschedules itself after each quota reset until all 25 nails are done. `wreath-and-bows/middle` is already done in scratch.
+- Asking the original artists' permission now matters more, since these are redraws of their designs.
+
+### [Claude 3] — 2026-12-15 11:40 EST — Christmas slot sets (7, from inspiration photos), gold wreath motif, light Gallery and Cuticle Oil, oil product photo
+
+**Commits:** uncommitted
+**Files touched:**
+- Slot sets: 7 new prompt files in `scripts/slot-cutouts/sets/` (`wreath-and-bows`, `peppermint-gingerbread`, `golden-bow-plaid`, `frosted-snowflake`, `candy-stripe-ribbons`, `red-velvet-snow`, `pink-snowfall`), 2 in `sets/_rejected/` (`tartan-tree`, `evergreen-wreath`, with notes), new `public/slot-nails/<id>/` for each, `src/lib/slot-sets-data.ts`, `scripts/slot-cutouts/README.md`, `.gitignore` (`/scripts/slot-cutouts/inspo-src/`)
+- Copy: `src/components/slot-machine/nail-slot-machine.tsx`
+- Tests: `src/lib/holiday-sets.test.ts` (uses only year-round sets as fixtures)
+- Motif: new `public/effects/gold-wreath.svg`, `src/app/globals.css`
+- Pages: `src/app/gallery/page.tsx`, `src/styles/gallery.css`, `src/components/portfolio/portfolio-showcase.tsx` (comment), `src/app/cuticle-oil/page.tsx`, `src/styles/cuticle-oil.css`, new `public/cuticle-oil/cuticle-oil-banana.webp` (original in the git-ignored `image-originals/cuticle-oil/`), `src/styles/book.css`
+- Docs: `docs/PROJECT_ARCHITECTURE.md` (Christmas section)
+
+**Technical explanation**
+- *Christmas sets.* The owner supplied 9 Christmas inspiration photos by other artists, for the slot machine only and never as site photos. They live in the git-ignored `scripts/slot-cutouts/inspo-src/` and are never committed. Seven were cut with the SAM pipeline; two were dropped: `tartan-tree` (a soft video frame where the nude tree nail blends into skin) and `evergreen-wreath` (nails about 120 px, so the cut-outs were soft). The seven are in `SLOT_SETS` with `season: "christmas"` and `source: "inspo"`, so in December the spinner pool and the tree now use them instead of the year-round placeholders.
+- *Honest copy.* The spinner said it lands "on a full set Gabs has done". That is now "has done" only when every set in the pool is `source: "portfolio"`; otherwise it reads "Gabs can do".
+- *Motif.* On request, the gold pine sprig before kickers and on the footer edge is now a fine-line gold wreath with berries and a bow (`gold-wreath.svg`, CSS mask, 1.75em square before kickers and 3.4rem on the footer). `pine-sprig.svg` stays in `public/` unused.
+- *Less green.* On request, Gallery's photo band and Cuticle Oil's hero are now light. Gallery chips are cards with light hairlines; the selected chip is `--primary`, and photo frames get a thin gold rim with no coloured glow. Cuticle Oil's scents moved to a tint band with page-colour cards, so each page reads header (green), light, cream, footer (green).
+- *Oil photo.* The illustration bottle was replaced by the owner's product photo, on the backdrop it was shot on, with a gold rim (`object-position: 50% 30%`).
+- *Book.* The signed-out hero photos lost their red glow and got a 1.5px gold rim.
+- *Tooling.* The cut-out venv and SAM weights had been lost and were reinstalled outside the repo. Vitest failed every suite with "Cannot read properties of undefined (reading 'config')"; deleting `node_modules/.vite/vitest` fixed it.
+
+**Verification:** tsc, eslint, vitest 73/73. Edge 1440 and WebKit 393: the spinner lands on Christmas sets, the tree hangs them, the set card opens, and Gallery, Cuticle Oil and Book render with no page errors. The wreath was checked on light and dark kickers and on the footer.
+
+**Open items:**
+- The owner said "those 3 look funky"; asked which three.
+- These are other artists' designs. If the owner wants them public on the live site, it is worth asking the artists, or replacing them with Gabs's own Christmas sets when she has photos.
+
+### [Claude 3] — 2026-12-15 10:45 EST — Book (signed out): light hero, photos open the lightbox
+
+**Commits:** uncommitted
+**Files touched:** new `src/components/booking/book-hero-photos.tsx`, `src/app/book/page.tsx`, `src/styles/book.css`, `docs/DESIGN_SYSTEM.md` (Book note)
+
+**Technical explanation**
+The owner wants the signed-out Book page to open on a white section, keeping the light/dark alternation; before, it was a dark hero between the dark header and the dark footer. `.book-hero` is now `tone="light"` (transparent over `.page-gradient`), with a light hairline under it. The two hero photos moved into the client component `BookHeroPhotos`. Each is now a `button.book-photo` that opens the shared `PortfolioLightbox` and grows out of its frame, with a focus ring on keyboard focus and no hover motion. The signed-in page is unchanged: dark title band, then the light calendar.
+
+**Verification:** tsc and eslint clean. Edge 1440 and WebKit 393 with `?set=summer-pop-3d` (the chosen-set card reads fine on light): the tap opens the lightbox, Escape closes it, no page errors, and focus returns to the photo on desktop.
+
+**Open items:** on desktop the chosen-set card's name and note wrap in a narrow column beside the nails (this was already the case on the dark hero).
+
+### [Claude 3] — 2026-12-15 10:20 EST — Services: the two example-set photos open the lightbox
+
+**Commits:** uncommitted
+**Files touched:** new `src/components/services/services-featured-sets.tsx`, `src/app/services/page.tsx`, `src/styles/services.css`
+
+**Technical explanation**
+The owner noticed that the Cat eye and Aura photos under the services menu did nothing when tapped. `ServicesFeaturedSets` (client) wraps each photo in a button that opens the shared `PortfolioLightbox`, with the photo growing out of its frame, the same as Home's featured work. The page's `featuredSets` list now uses the `PortfolioImage` shape plus `alt`. Hover only underlines the caption; there is a focus ring on keyboard focus and nothing moves. The band looks the same as before.
+
+**Verification:** tsc and eslint clean. Edge 1440 and WebKit 393: the tap opens the lightbox, Escape closes it, no page errors, and focus returns to the photo on desktop.
+
+**Open items:** none.
+
+### [Claude 3] — 2026-12-15 09:55 EST — Home: featured work moved below prices so bands alternate
+
+**Commits:** uncommitted
+**Files touched:** `src/app/page.tsx`, `docs/DESIGN_SYSTEM.md` (Home page note)
+
+**Technical explanation**
+The owner wants bands to alternate light (white) and dark (green), on every page. Home was the only page that broke it: in December the tree, featured work and ticker made three dark bands in a row, and prices ran straight into the tinted About band. The new order is: slot machine (light), holiday tree (dark, Christmas only), ticker strip (dark), prices (light), featured work (dark), reviews (dark, hidden), About (tint), footer (dark). Out of season the ticker strip divides the slot machine from prices. A band audit at 1440 in the Christmas theme confirmed the other public pages already alternate below the header: Services (dark hero, light menu, dark featured, tint aftercare), Gallery (dark, tint), About (dark, tint), Cuticle Oil (dark, light), Book and auth (light gradient), and the owner pages (dark title, light body), all ending light above the dark footer.
+
+**Open items:**
+- When real reviews are added, their dark band will sit next to featured work. They need a new spot, or a light version of the cards.
+- In the Christmas theme the pine header sits directly on the dark hero band of Services, Gallery, About and Cuticle Oil (desktop). Asked the owner whether to change it.
+
+### [Claude 3] — 2026-12-15 09:35 EST — Holiday tree viewer: Spin-button glide, nails fan out, Book pops in
+
+**Commits:** uncommitted
+**Files touched:**
+- UI: `src/components/home/ornament-tree-art.tsx` (viewer motion), `src/components/slot-machine/nail-slot-machine.tsx` (uses the shared ease)
+- Motion: `src/components/motion/flip.ts` (new `GLIDE_EASE`, `POP_EASE`)
+- Styles: `src/styles/ornament-tree.css` (tapped nail stacks above the others)
+
+**Technical explanation**
+The owner liked the tree and asked for the opening to move like the slot machine's Spin button, with the nails coming in, a little faster.
+- *Shared eases.* `GLIDE_EASE` (`cubic-bezier(.55,0,.25,1)`) is the Spin button's even slide; `POP_EASE` (`cubic-bezier(.34,1.45,.5,1)`) is the "Book this set" zoom after a spin. Both now live in `flip.ts`, and `nail-slot-machine.tsx` imports `GLIDE_EASE`.
+- *Open.* The tapped nail flies with `GLIDE_EASE`, in 480 ms on phones and 600 ms on desktop (was 560/720 with `FLIP_EASE`). At 55% of the flight the other four nails (`[data-ot-fan]`) slide out from behind it to their places (translate from the tapped nail's centre, scale 0.7 → 1, nearest first, 40 ms apart, 340/400 ms). "Book this set" (`[data-ot-pop]`) pops in with `POP_EASE` 140 ms later. The card, close button and heading still fade up (`[data-ot-fade]`). The whole open now settles in about 0.75 s on phones and 0.85 s on desktop.
+- *Close.* The fanned nails gather back behind the tapped one (220 ms), Book shrinks away, and the tapped nail glides back to its ornament 80 ms later. Closing while still opening still reverses everything from where it is. Reduced motion skips all of it.
+
+**Verification:** tsc, eslint, vitest 73/73. Paused-frame captures in WebKit 393×852 and Edge 1440 for an end nail (fan one way) and a middle nail (fan both ways), plus mid-close; no page errors; focus returns to the ornament on desktop.
+
+**Open items:** none new.
+
+### [Claude 3] — 2026-12-15 00:50 EST — Holiday tree ornaments are now single nails that open their full set
+
+**Commits:** uncommitted
+**Files touched:**
+- Lib: `src/lib/holiday-sets.ts` (rewritten), new `src/lib/holiday-sets.test.ts`
+- UI: `src/components/home/ornament-tree-art.tsx`, `src/components/home/ornament-tree.tsx`
+- Styles: `src/styles/ornament-tree.css` (ornament and viewer sections)
+- Docs: `docs/PROJECT_ARCHITECTURE.md` (Christmas section)
+
+**Technical explanation**
+The owner asked for single nails on the tree instead of photos of hands, and approved the three year-round slot sets as placeholders.
+- *Data.* `holidayTreeSets()` returns every slot set with season `christmas` or `winter`. If there are none, it returns the placeholders `tutti-frutti`, `summer-pop-3d` and `mermaid-pearl-shells`. `treeOrnaments(sets)` fills the 8 spots, taking the sets in turn and a different finger each time a set comes round. Broad nails come first and the thumb last, so no nail repeats unless the sets have fewer than 8 nails. Adding Gabs's holiday sets to `slot-sets-data.ts` with season `christmas` switches the tree over with no other change. The old `HolidaySet` photo type and `HOLIDAY_SETS` list are gone.
+- *Ornaments.* Each `.ot-orn` is a cut-out turned 180° (tip down, like a drop ornament), hanging from a gold gradient cap and thread, with a gold rim and glow made from `drop-shadow`. Hover only brightens the glow. `SPOTS` are now (cap x, cap y, width) in tree units, in rows of 1, 2, 3 and 2. The draw-in, settle and twinkle motion is unchanged.
+- *Viewer.* The Radix dialog now shows a card with "From the tree", the set name, all five nails tip up, and "Book this set" linking to `bookingHrefForSet(id)`. This also closes the earlier open item that "Book this look" carried no set id. On open, the tapped nail flies from its ornament into its place in the row and turns tip up on the way (`flyKeyframes`: translate, scale, rotate). The card background, title, other nails and button fade up separately (`[data-ot-fade]`), so the flying nail is never under a fading parent. Close plays the flight back to the ornament, or fades if the ornament is off screen. Reduced motion skips all of it. Focus still returns to the ornament on desktop; WebKit doesn't focus buttons on tap, so on iPhone it falls back to the page.
+- The band's line now reads "Tap a nail to see its full set."
+
+**Verification**
+- `npx tsc --noEmit`, `npm run lint`, `npm test` (73/73, 5 new): pass.
+- WebKit at 393x852 and Edge at 1440: tree, mid-flight and open-card screenshots. The link resolves to `/book?set=summer-pop-3d`, Escape closes and the ornament reappears, and there are no page errors.
+
+**Open items / handoff**
+- The owner reviews it in the morning.
+- Real holiday sets: cut them with `scripts/slot-cutouts`, add them to `slot-sets-data.ts` with `season: "christmas"`, and they replace the placeholders on the tree and in the December slot pool (at 2 or more sets).
+- "From the tree" kicker and "Holiday sets." title read oddly with summer placeholder sets; fine once real sets exist.
+
+### [Claude 3] — 2026-12-15 00:15 EST — iPhone text pass: title-only bands hidden on phones, phone headers centred, continuous link underlines, lining price figures, in-season photos, placeholder reviews hidden
+
+**Commits:** uncommitted
+**Files touched:**
+- Pages: `src/app/page.tsx`, `src/app/book/page.tsx`, `src/app/about/page.tsx`, `src/app/{photos,clients,analytics,settings}/page.tsx` (`own-head-title` class)
+- Components: `src/components/home/client-reviews.tsx` (`HAS_REAL_REVIEWS`), `src/components/cuticle-oil/cuticle-oil-sale-popup.tsx`, `src/components/booking/booking-gate.tsx`
+- Lib: new `src/lib/seasonal-photos.ts` (+ `seasonal-photos.test.ts`)
+- Styles: `src/app/globals.css`, `src/styles/{home,gallery,ornament-tree,services,owner,cuticle-oil}.css`
+
+**Technical explanation**
+The owner reviewed Home on an iPhone and asked to fix the issues found, then to review again and fix anything worth fixing without asking.
+- *Title-only bands on phones.* The phone header already shows the page title, so `.band.svc-hero` (Services) and `.band.own-head-title` (photos, clients, analytics, settings; not loyalty, which has content) are `display: none` below 768px.
+- *Slot heading.* "Can't pick a set? / Spin for it." touched between lines on phones (the "p" of "pick" met the "f" of "for"). Line-height is now 1.04, and 0.95 from 1024px, where it is one line. `.slot-intro` is centred at every width.
+- *Phone headers centred (owner request).* A `max-width: 767px` block in `globals.css` centres section headers (kicker, title, short lead, arrow link): `.section-intro`, the tree band, Book hero, Home "About", the About page heading and the cuticle-oil hero and price. Lists, prices, the footer and long text (the About bio) stay left-aligned. The `align-items`/`justify-*` overrides are prefixed with `main` because page stylesheets load after `globals.css`.
+- *Arrow links.* `.home-link`, `.gal-link` and `.ot-link` were `inline-flex`, so the words and the arrow got separate underlines with a gap. They are now `inline-block` with `padding-block: .7rem` (still a 44px target).
+- *Prices.* Home's price column was Cormorant with old-style figures, which bounce, at a size that made "+$0.50 per Gem" shout. It is now sans at 650 weight with `lining-nums tabular-nums`, like Services, and the `min-width` gap before the dotted leader is gone. The cuticle-oil hero price keeps Cormorant but uses `lining-nums` (the old-style 9 hung below the line).
+- *In-season photos.* `pickInSeason(featured, gallery, themeId, count)` drops photos tagged Seasonal unless their title matches the active theme (halloween; thanksgiving/fall/autumn; christmas/holiday/winter), then tops up from the gallery. Used by Home Featured Work (5) and the signed-out Book hero (2). Before this, December showed a Halloween set on Book.
+- *Reviews.* The reviews band is hidden while any quote is still a `[placeholder]`. It returns once `REVIEWS` in `client-reviews.tsx` has real quotes.
+- *Small items.* Added `text-wrap: pretty` on `.lead`, so "Binghamton." is no longer an orphan. The Christmas sprig now appears only before section kickers (`.band:not(.site-footer) .kicker:not(h3)`), not on menu group labels or footer columns. About's straight apostrophe in "Hi, I'm Gabs." is now curly (typography only; her bio text is unchanged). The sale popup focused its X on open, which drew a red focus ring before any interaction; it now focuses the dialog itself (`onOpenAutoFocus`, `outline-none`), and Tab still reaches the X. The Book sign-in buttons centre on phones.
+
+**Verification**
+- `npx tsc --noEmit`, `npm run lint`, `npm test` (68/68, including 4 new): pass.
+- WebKit 393x852 sweeps of Home, Services, Gallery, About, Book and Cuticle Oil, plus Edge at 1440 for Home: no page errors. Owner pages at phone size (signed in as the local owner) show no head band. Desktop layout is unchanged except for the centred-slot-intro rule, which already applied there.
+
+**Open items / handoff**
+- The Christmas items from the entry below are still open.
+- Without the reviews band, Prices (cream) and About (tint) are adjacent light bands on Home; that reads fine, but bring a dark band back when real reviews land.
+- Times on the two entries below were stamped later than the clock; this entry uses the real time.
+
+### [Claude 3 + agents SN, T] — 2026-12-15 01:45 EST — Christmas "Evergreen" theme for the band design: pine palette, gold sprig motif, interactive snow, nail-ornament tree
+
+**Commits:** uncommitted
+**Files touched:**
+- Theme (Claude 3): `src/app/globals.css` (new Christmas tokens, `[data-theme="christmas"]` band overrides, sprig motif; old `.christmas-*` scene/flake CSS removed), `src/lib/themes.ts` (description, swatches, email colours), new `public/effects/pine-sprig.svg`, `src/app/layout.tsx` (old scene/snow replaced by `<SnowCanvas />` at body level), deleted `src/components/effects/christmas.tsx`, `docs/PROJECT_ARCHITECTURE.md`
+- Snow (agent SN, Codex gpt-6.3-astra): `src/components/effects/snow-canvas.tsx`
+- Tree (agent T, Cursor claude-opus-5-5): new `src/components/home/ornament-tree.tsx`, `src/components/home/ornament-tree-art.tsx`, `src/styles/ornament-tree.css`, `src/lib/holiday-sets.ts`; `src/app/page.tsx` (band after the slot machine, Christmas only)
+- Local data only: local `app_config.active_theme` set to `christmas` for review (production untouched)
+
+**Technical explanation**
+The owner (the user) chose, via questions: the Evergreen palette, a nail-ornament tree, snow over the whole page that is pushed away by the cursor (like rosschamplin.com) and by a finger on phones (fewer flakes), and only the fine-line gold motif from the other extras (not the gold shimmer, holiday copy, or cuticle-oil gift framing).
+- *Palette.* Cream light bands, deep pine dark bands (`--band-dark: #0f241a` plus a pine lift and gold glow in the `.band-dark` background), cranberry `--primary` (#a91d2c) and gold `--accent` (#c39a3e). Kickers on light bands use `--accent-on-light: #8a6a22`; on dark bands, gold `#e2c47e`. Layout, type and motion are unchanged.
+- *Motif.* `pine-sprig.svg` (fir sprig with berries) is used as a CSS mask, so it takes the text colour. It appears before every `.band .kicker` and centred on the footer's top edge.
+- *Snow (SN).* A fixed canvas at body level (z-20: over content, under the bottom nav and dialogs), flake count scaled by area (about 185 on desktop, 82 on phones), DPR capped at 1.5. Cursor push radius 120px, touch 90px (passive; scrolling stays native), and a scroll stir. A cell grid tints flakes white over `.band-dark` and blue-grey over cream, and dims them over text. Pauses when the tab is hidden; a slow-frame guard turns it off for the session; nothing is drawn with reduced motion. The cursor push is the owner's explicit exception to "no hover effects".
+- *Pine frame (follow-up, owner chose mock "B").* Under Christmas, the top bar (desktop nav and phone header, `.vt-site-header`) and the phone bottom bar (`.vt-bottom-nav`) get the `.band-dark` token re-map. They are solid pine (`rgb(15 36 26 / .97)`: translucent pine over cream looked grey), with the red `text-primary` texts turned gold and the wordmark cream with a gold "By"; the Book button stays cranberry. The Home hero (slot machine area) stays cream.
+- *Tree (T).* A gold line-art tree (inline SVG) with 8 round photo ornaments (1-2-3-2), each a button that opens a Radix dialog with the photo and "Book this look" linking to `/book`. It draws in once and the lights twinkle with opacity only; it runs its own choreography under `data-reveal-off`. Everything is still with reduced motion. Data is in `lib/holiday-sets.ts` as placeholder portfolio photos until Gabs's holiday sets arrive.
+
+**Verification**
+- `npx tsc --noEmit`, `npm run lint` and `npm test` (64/64): pass.
+- Motion sweep at 1440 and 390 on 8 public pages: no stuck elements, no console errors. Phone header hide/show re-checked.
+- SN: about 100 FPS on desktop emulation with no long tasks; reduced motion draws nothing; touch scrolling stays native. T: 1440, 1920 and 390 screenshots; keyboard Tab, Enter and Escape return focus to the ornament. Real-iPhone performance is unverified.
+
+**Open items / handoff**
+- Swap in Gabs's holiday sets (`src/lib/holiday-sets.ts`; 8 spots).
+- "Book this look" goes to plain `/book` (no set id), unlike the slot machine's `?set=`.
+- Home now has three dark bands in a row in December (tree, featured, ticker), with a gold rule at the first break. Moving the tree after the prices band is an option.
+- The old theme's pink trees were originally Gabs's request (see the arch doc history); the new tree is gold. Ask whether she wants blush pink accents.
+- Reset local `active_theme` to `cherry-studio` when done reviewing, if wanted. Production theme switching happens on /settings as before.
+
+### [Claude 3] — 2026-12-15 00:30 EST — Floating Book button no longer parks on the footer; phone header (socials, red title) shows on scroll-up; slot button glide and zoom
+
+**Commits:** uncommitted
+**Files touched:**
+- Layout: `src/app/layout.tsx` (`GlobalBookCta` moved after `SiteFooter`)
+- UI: `src/components/book-cta-bar.tsx`, `src/components/site-header.tsx`, `src/components/site/phone-header-shell.tsx` (new), `src/components/page-motion.tsx`, `src/components/site/site-footer.tsx`, `src/app/page.tsx`, `src/components/slot-machine/nail-slot-machine.tsx`
+- Styles: `src/app/globals.css` (`main:has(.book-cta-float) .site-footer`, `.slot-book-zoom`)
+
+**Technical explanation**
+Owner feedback from an iPhone test:
+- *Book button "stuck" at the bottom of pages.* A sticky element only floats while its own place in the page is further down. Because the zero-height CTA sat before the footer, once the footer came into view the button parked on the footer's top edge and scrolled away with it. It is now the last child of the scroll region, so it floats all the way to the end. While it is shown, the footer gets 3.5rem of extra bottom padding (via `:has()`), so at the very end it rests below the © and credit row instead of covering it.
+- *Socials on top of every page.* `SiteHeader` (the phone header on every page) now always renders `<SocialLinks>`. Home no longer passes them as `actions`. The desktop nav already had them.
+- *Title in the rich colour.* The phone header `h1` is `text-primary` (red in Cherry). When the title is "NailsByGabs" it uses the desktop wordmark's split, with a gold `By` (`text-accent`).
+- *Slot buttons.* When "Book this set" appears or disappears, the Spin button glides to its new spot (FLIP in a layout effect using `offsetLeft`/`offsetTop`, WAAPI `translate`, 750 ms ease-in-out) instead of jumping. "Book this set" zooms in with a CSS keyframe (scale .55 → 1 with a slight overshoot, 700 ms, 180 ms delay). Both are skipped with reduced motion.
+
+**Verification**
+- `npx tsc --noEmit` and eslint on the touched files: pass.
+- Book button: on `/services`, `/about` and `/gallery` at 390 and 1440 it stays 12px (phone) / 24px (desktop) from the bottom at 50%, 85% and 100% scroll. Previously it was 564–873px off at 85–100%. End-of-page screenshots show it clear of the footer row.
+- Socials: present in the phone header on 8 public pages, with no title truncation at 390px.
+- Slot: a per-frame trace shows the Spin button moving 131 → 209px over about 750 ms and back on respin, and the book button scaling .55 → 1.03 → 1. No console errors.
+- Turbopack served stale `globals.css` again; a second real edit fixed it.
+
+- *Phone header shows on scroll-up (owner chose this over always pinned).* New `src/components/site/phone-header-shell.tsx` (client) renders the phone `<header>` inside `SiteHeader`. The header is `position: sticky` at the top of `.app-scroll-region` and slides away (`translate`, 300 ms) after 8px of downward scroll. It returns after 8px of upward scroll, and is always shown near the top of the page or while it holds focus. Scroll values are clamped, so iOS rubber-banding never reads as a direction change. With reduced motion it stays pinned. The sticky header needs a containing block that spans the footer too, so `PageMotion` now takes the footer and Book button as an `after` prop and renders them in the same wrapper as the page. The footer has `mt-auto` (keeping it at the bottom of short pages), and the Book button dropped its `mt-auto`. Every page renders `SiteHeader` as a direct child of its fragment, which this relies on.
+
+**Verification (header)**
+- On `/`, `/services`, `/gallery`, `/about`, `/auth/login` and `/cuticle-oil` at 390px: hidden after scrolling down 500px, still hidden after a 5px nudge up, shown after 40px up, and shown when scrolling up from the very end (through the footer) and at the top. The footer ends flush with the scroll region. No console errors.
+- Motion sweep (no stuck elements), Book button position, page cross-fade and reduced-motion checks all re-run clean. `npm run lint` and `npm test` (64/64) pass.
+
+**Open items / handoff**
+- None from this round.
+
+### [Claude 3] — 2026-12-14 23:40 EST — Phone motion fixes (earlier start, no replay, lighter headlines); ticker pause button removed; footer site credit
+
+**Commits:** uncommitted
+**Files touched:**
+- Motion: `src/components/motion/motion-script.tsx`, `src/components/motion/route-transitions.tsx`
+- UI: `src/components/site/ticker.tsx` (now a server component)
+- Styles: `src/app/globals.css` (ticker), `src/styles/home.css` (ticker)
+- Footer: `src/components/site/site-footer.tsx`, `.site-footer-legal`/`.site-footer-credit` in `src/app/globals.css`
+- Docs: `docs/DESIGN_SYSTEM.md`
+
+**Technical explanation**
+The owner tested on an iPhone 16 in Chrome and reported scroll glitches, reveals starting well after the content was already on screen, and asked that things stay once they have appeared. They also asked to remove the ticker's pause button.
+- *Late starts (the main cause).* On phones only `<main>` scrolls, and a viewport observer is clipped by it, so the old `-6%` margin plus `threshold: 0.06` meant an element was already 50px or more on screen before it started. Phones now watch targets inside `<main>` with an observer rooted at `<main>`, grown 12% downward, so reveals start about 50–100px before the element is visible. Desktop uses `threshold: 0` and `-4%`.
+- *Streaming.* Most page content arrives in a streamed chunk that is parsed outside `<main>` and moved in later. Those elements had been placed on the viewport observer and never moved. `watch()` now re-routes any still-waiting element whenever it is re-inserted (a `which` WeakMap tracks its observer), and `build()` rebuilds both observers when the phone breakpoint changes.
+- *Replay is desktop only.* Phones never reset elements (no flicker on scroll-up or toolbar resize), and the desktop replay check listens on `window` only.
+- *Lighter phone motion.* Phone headlines rise with opacity and translate only. The clip-path mask (repainted every frame, a likely cause of iOS stutter) is desktop only. Phone durations are shorter (450–650 ms) and the stagger cap is about 200 ms. The em sheen is kept (owner-approved moment) at 1.1 s.
+- *iOS swipe-back.* `popstate` with `hasUAVisualTransition` skips the cross-fade, because iOS already animates the swipe.
+- *Ticker.* The button, `data-paused` and `.ticker-toggle` CSS are removed, so the strip now runs edge to edge. The reduced-motion still row is unchanged. Note: WCAG 2.2.2 expects a way to pause auto-moving content; the owner chose to drop it.
+- *Site credit (owner request).* The footer's bottom row now has "Site by Ross Champlin ↗" on the right (under the © line on phones). It links to https://rosschamplin.com in a new tab with `rel="noopener"` and screen-reader text "(opens in a new tab)". It is dimmed to 0.7 opacity, brightens and underlines on hover or focus only, and has a 24px target.
+
+**Verification**
+- `npx tsc --noEmit` and eslint on the touched files: pass.
+- Phone emulation (390×844, Edge) on `/`: a sweep found 0 stuck elements and 0 phone replays, with reveals starting at a median of 80px *before* entering view (previously about 11–25px after). Desktop still replays and has nothing stuck.
+- The dev server was serving stale HTML for every route except `/` (Turbopack), so `/services`, `/about` and `/gallery` could only be re-checked after a dev-server restart.
+
+**Open items / handoff**
+- Re-run the phone sweep on all routes after the dev server restarts.
+- If iOS still stutters, the next thing to cut on phones is the em sheen (an animated `background-position` under `background-clip: text` repaints every frame).
+
+### [Claude 3 + agent M-G] — 2026-12-14 21:30 EST — Motion pass: scroll reveals, headline sheen, page cross-fades, gallery glide, lightbox morph
+
+**What changed** (the owner approved a "bold editorial" style; rules are in `docs/DESIGN_SYSTEM.md` § Motion)
+- **Reveal engine: `src/components/motion/motion-script.tsx`.**
+  - It is made of inline `<MotionHead/>` (a style plus a flag in `<head>`) and `<MotionBody/>` (end of `<body>`). It runs before hydration and animates with WAAPI `fill: both`, so it never adds attributes to React DOM. Only `html[data-motion]` is set, and `<html>` has `suppressHydrationWarning`.
+  - Automatic targets: `.band` kicker, display, lead, `section-intro-aside` and img. Opt-ins: `data-reveal="up|rise|fade|scale"` and `data-reveal-children`. Opt-out: `data-reveal-off`.
+  - Headlines rise through a clip mask, and the `<em>` word gets one light sweep (gradient, `background-clip: text`, set in `src/styles/motion.css`).
+  - Elements that enter together are staggered, with the whole group finishing within ~420 ms.
+  - Headlines and intros replay after the visitor scrolls back up past them. This is checked on scroll, so tap-to-top works too. Everything else animates once.
+  - With reduced motion or no JS, nothing is hidden. A 3 s failsafe clears the flag if the body script never runs.
+- **Page cross-fades: `src/components/motion/route-transitions.tsx`.** A View Transition starts on Next `<Link>` clicks (recognised by `defaultPrevented`) and on popstate. It resolves on the pathname change, with a 1.2 s cap. The header and bottom bar have their own `view-transition-name`s (`.vt-site-header`, `.vt-bottom-nav`), so they hold still. Native Next view transitions need the experimental React build, so they are not used.
+- **`ScrollReveal`** is now a thin `data-reveal` wrapper. The old window-scroll version and its CSS were removed (it was broken on phones, where `main` scrolls).
+- **Hover lifts removed** from `.motion-card` (all Cards) and `.micro-pop` (owner rule).
+- **Photo frames are now the reveal unit:** book, auth, home About teaser, services featured sets and `ProfileCard`. List staggers were added to the services menu rows, home price rows, reviews and footer columns.
+- **M-G (Claude Opus) gallery and lightbox:**
+  - New `src/components/motion/flip.ts`.
+  - On a filter change, gallery tiles glide (FLIP on `.gal-tile`), and entering tiles are revealed by the engine.
+  - `portfolio-lightbox` was rebuilt on Radix primitives. The photo grows from its thumbnail and shrinks back on close, and focus returns to the thumbnail. The lightbox now shows the full 3:4 photo with the caption below; it used to be a 16:10 crop.
+
+**Verify**
+- tsc, lint and test (64/64) pass.
+- Edge sweeps at 1440 and 390 of `/`, `/gallery`, `/services`, `/cuticle-oil`, `/about`, `/book`, `/auth/login` and `/auth/signup`, plus owner `/book`, `/clients`, `/photos`, `/analytics`, `/settings` and `/loyalty`: no element in view stays hidden, and there are no console or page errors.
+- Reduced motion: no flag and nothing hidden.
+- View transitions fire on link clicks and on Back.
+
+**Open**
+- The lightbox look change (full 3:4 photo) needs the owner's OK.
+- Christmas adaptation is next.
+
+### [Claude 3 + page agents H, S, K, O] — 2026-12-14 20:10 EST — Site overhaul: every page restyled to the dark/light band design
+
+**What changed** (all pages follow `docs/DESIGN_SYSTEM.md`; per-area CSS lives in `src/styles/{home,gallery,services,cuticle-oil,book,auth,about,owner}.css`)
+- **H (Claude Opus): Home.** The slot hero is unchanged. Below it:
+  - a dark featured band of the owner's carousel picks, which open the lightbox;
+  - a dark ticker;
+  - a light two-group price preview built from `getServiceMenu()`;
+  - a dark band of placeholder reviews (3+2), from `src/components/home/client-reviews.tsx`;
+  - a tint About teaser.
+- **H: new `/gallery`.** Every portfolio photo, filter chips built from style tags (with counts), a 2×2 lead tile, and the shared lightbox.
+  - `portfolio-featured-carousel.tsx` was deleted because nothing used it any more.
+- **S (Codex): Services.**
+  - The owner asked for this page centred with no top photo: the dark intro is a centred headline only.
+  - A light two-column menu (dotted leaders, right-aligned prices), a dark band of featured sets, and a tint "Keep them *glossy*." closer.
+- **S: Cuticle Oil.** A dark product hero with a bottle illustration standing in until the real photo arrives. The sale shows as a strike-through price plus a badge. Scents are on a light band below.
+- **K (Cursor Opus): Book and auth.**
+  - Signed-out `/book` is one dark band: headline, one line, Sign in / Create account, and photos.
+  - Signed-in `/book` has a dark header band, with the slot-set card portalled into `#book-set-slot`, and the calendar sits on light. Phone tap targets are 44px.
+  - `AuthPageShell` is now async and takes `heading` and `lead`. It renders a dark band with the form on a light card.
+- **O (Antigravity Gemini): About and owner pages.**
+  - About opens with a dark band: the portrait plus Gabs's own bio. A tint band for the studios and socials follows.
+  - `/clients`, `/photos`, `/analytics`, `/settings` and `/loyalty` each get a dark headline band, with the working UI on light below. The `StatCard` hover lift was removed.
+- **Shared tweaks (Claude 3):**
+  - `--band-gutter` is now at least 1.25rem.
+  - The `BookCtaBar` wrapper is zero-height, so it no longer adds an empty strip above the footer.
+
+**Verify**
+- tsc, lint and `npm test` (64/64) pass on the combined tree.
+- Each agent shot its pages at 390, 1440 and 1920 with no horizontal overflow, and checked Pearl and Flower and reduced motion.
+- Owner editing (prices, oil, sale), the photo manager and analytics were exercised.
+- Booking round trip run locally: the owner adds a slot, the client books it with `?set=tutti-frutti` (the DB row has `slot_set_id`), the client cancels, and the owner deletes the slot.
+
+**Open**
+- The reviews are placeholders.
+- The real cuticle-oil photo is still to come.
+- Featured photos follow the owner's carousel order, which currently includes Halloween sets.
+- `SiteHeader` always renders an sr-only `h1`, so pages use `h2` display headlines.
+- On phones, the Week/Month toggle wraps onto two rows.
+- Next: the motion pass, then Christmas.
+
+### [Claude 3] — 2026-12-14 18:34 EST — Site overhaul foundation: bands, nav, footer, global Book button, design system; slot machine polish
+
+**What changed**
+- **Slot machine follow-ups:**
+  - The design is a compact drum with a glowing SPIN button cap. The lever was removed (`slot-lever.tsx` deleted).
+  - On desktop it is centered, and the drum size follows the viewport height.
+  - Set names are hidden until Gabs supplies them.
+- **No hover movement anywhere:** the About profile-card tilt was removed (`effects/profile-card.tsx` is now a server component).
+- **New design system:** see `docs/DESIGN_SYSTEM.md`.
+  - The foundation CSS in `globals.css` (before the slot block) adds:
+    - derived tokens: `--band-dark*`, `--accent-on-dark/light`, `--hairline-*`, `--band-tint`, `--band-pad`, `--band-gutter`;
+    - the band classes `.band-light`, `.band-tint` and `.band-dark`. `.band-dark` re-maps the semantic tokens.
+    - the type classes `.kicker`, `.display` (one `<em>` word in red or champagne), `.display-md`, `.lead` and `.section-intro`;
+    - `.ticker*` and `.site-footer*`.
+  - New components in `src/components/site/`: `Band`, `SectionIntro`, `Ticker` (with pause, reduced-motion safe), `SiteFooter` and `GlobalBookCta`.
+- **Navigation** (`src/lib/nav.ts`):
+  - It now has Home and Gallery, plus `desktopOnly`/`mobileOnly` flags.
+  - The desktop header is Home, Gallery, Services & Pricing, Cuticle Oil and About, plus Sign in and a primary Book button. The owner sees a Calendar tab instead.
+  - The phone bottom bar is Home, Gallery, Book, Prices and Oil. About moved to the footer.
+- **`layout.tsx` renders the global footer and the floating Book button.**
+  - The floating button is hidden on `/book*`, on `/auth*` and for the owner.
+  - The per-page `BookCtaBar` was removed from Home, and pages must not add their own.
+  - `BookCtaBar` got side padding.
+- **`page-motion.tsx`:** the wrapper is now `flex-[1_0_auto]`, so page content no longer shrinks and slides under the footer on phones.
+- **`scripts/security/attack-local.mjs`:** `PUBLIC_CONFIG_KEYS` now includes the cuticle-oil sale keys.
+
+**Why**
+The owner chose a whole-site overhaul with B's colours (alternating dark and light bands), C's minimal copy and A's magazine layout. They want phone first, no hover movement, and design tuned to Cherry Studio.
+
+**Verify**
+- Footer, header and bottom bar were screenshotted on /about at 1440 and 390.
+- The floating Book button is present on /about and absent on /book.
+
+**Open**
+- Page agents H (Home + /gallery), S (Services + Oil), K (Book + Auth) and O (About + owner pages) are restyling the pages to `docs/DESIGN_SYSTEM.md`.
+- After them comes the Christmas adaptation.
+- Turbopack on Windows sometimes serves stale `globals.css`. A second real edit or a dev-server restart fixes it.
+
+### [Claude 3] — 2026-12-14 17:55 EST — Nail slot machine (homepage hero), set saved on bookings + emails (migration 023), real nail cut-outs
+
+**Commits:** uncommitted
+**Files touched:**
+- Slot machine UI: `src/components/slot-machine/{nail-slot-machine,slot-reels}.tsx` (new), `src/app/page.tsx`, `src/app/globals.css` (slot section appended at the end)
+- Contract + data: `src/lib/slot-sets.ts`, `src/lib/slot-sets-data.ts`, `src/lib/slot-sets.test.ts` (new), `public/slot-nails/<set-id>/` (new)
+- Cut-out pipeline: `scripts/slot-cutouts/{cutout.py,README.md,sets/*.json}` (new)
+- Booking: `src/app/book/{actions,page}.tsx`, `src/components/booking/{booking-calendar,booking-acknowledgements-dialog}.tsx`, `src/components/booking/slot-set-card.tsx` (new), `src/lib/slot-set-booking{,.test}.ts` (new), `src/types/database.ts`
+- Emails: `src/lib/notifications.ts`, `src/lib/appointment-reminders.ts`
+- About page: `src/components/effects/profile-card.tsx` (cursor tilt removed)
+- Security suite: `scripts/security/attack-local.mjs` (allowlist)
+- Data/DB: `supabase/migrations/023_slot_set_on_appointments.sql` (applied: **local only**, NOT production)
+
+**Technical explanation**
+- *Intent (owner request via the user):* a homepage "nail slot machine" like a reference TikTok: five reels (thumb→pinky), each spin lands on one **predetermined set** of five nails (no hold/re-spin per reel), themed by season, with "Book this set" carrying the set into booking so Gabs sees it on the appointment and in both confirmation emails. It is the new main attraction (desktop: centred, fills the first screen; the gallery follows below).
+- *Contract (`src/lib/slot-sets.ts`):* `SlotSet` = id (`^[a-z0-9-]{1,48}$`, saved on appointments, never rename a shipped id), name, season (`SLOT_SEASONS` or null), source (`portfolio`/`inspo`), five `nails` paths (transparent WebP, tip up, 480px tall) and `preview` (PNG strip for emails). `getSlotSet()` validates untrusted ids. `getSlotPool(themeId)`: seasonal themes use their season's sets when there are at least `MIN_SEASONAL_SETS` (2), else every set. `/book?set=<id>` (`SLOT_SET_QUERY_PARAM`) and sessionStorage `SLOT_SET_STORAGE_KEY` carry the choice through sign-in.
+- *UI (owner-approved after three design rounds):* editorial heading outside the machine ("Can't pick a set? *Spin* for it."), a compact glossy drum in the theme's `--primary` with champagne side caps, frosted cylindrical reels (the landed nail centred, neighbours peeking above/below), and a labelled **SPIN** cap on top that glows until the first spin. Reels are short strips animated with WAAPI `transform` only (no per-frame React state); reel cells size with container units (`cqh`). Reduced motion: instant swap, no glow/press animation. **Owner decisions:** no "Nail Slot Machine" title, no big cabinet/marquee lights/extra colours, no lever, no cursor-hover tilt anywhere (also removed from the About page photo card).
+- *Cut-outs:* made locally with SAM point prompts (`scripts/slot-cutouts`, see its README; venv/weights live outside the repo). Only 3 portfolio photos qualify (one open hand, all five nails facing the camera); every Halloween/holiday photo hides the thumb. More sets will come from owner-supplied, distribution-cleared reference photos (Christmas, winter).
+- *Booking (sub-agent on Cursor, reviewed):* migration 023 adds nullable `appointment_slots.slot_set_id` (format check), recreates `book_appointment_slot(uuid, text, text default null)` with 019's body unchanged plus the set (old 2-arg signature dropped, grants identical), and clears the set in `cancel_my_booking`/`release_appointment_slot` (012 bodies). Clients have no UPDATE policy on slots, so the RPC is the only write path. `bookSlot` silently drops unknown ids and retries without the set on `PGRST202` (deploy before 023 still books). "Your set" card on `/book`, owner calendar and client appointment views show the five nails; owner + client emails and the 48h reminder show the set name + preview image (reminder query now selects `*` so it works before and after 023).
+
+**Verification**
+- `npx tsc --noEmit`, `npm run lint`, `npm test` (64 tests): pass. `npm run build` not run this round.
+- Playwright (Edge) screenshots at 1920×1080, 1440×900, 390×844 and reduced motion: resting, mid-spin, landed; live window resizing scales the drum.
+- Booking end to end on the local stack (sub-agent): book with a set, row has `slot_set_id`, both Mailpit emails show it, owner view shows it, cancel clears it; client cannot write the column directly.
+
+**Open items / handoff**
+- **Production:** run migration 023 (after 022) before or with the deploy; ask the user twice first.
+- A brand-new account loses the chosen set (email confirmation opens a new tab with empty sessionStorage). Fix needs `auth-form.tsx` + `emailRedirectTo` to carry `?set=`.
+- Seasonal sets: none yet, so Christmas currently shows every set. Waiting on the owner's photos.
+- `docs/PROJECT_ARCHITECTURE.md` not yet updated for migration 023 / slot machine.
+- Next: whole-site visual overhaul (owner asked 2026-12-14).
+
+---
 
 ### [Claude 3] — 2026-12-04 13:20 EST — Round 2: phone layout and accessibility fixes (six sub-agents)
 

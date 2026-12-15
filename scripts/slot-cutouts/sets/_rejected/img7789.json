@@ -1,0 +1,12 @@
+{
+  "_note": "Rejected: nails are small in the photo (pinky ~115 px), and the clear tips over skin give unreliable, notched edges.",
+  "id": "img7789",
+  "source": "public/portfolio/IMG_7789.webp",
+  "nails": {
+    "thumb":  {"box": [800, 1465, 925, 1600], "tip": [912, 1472]},
+    "index":  {"box": [930, 1025, 1085, 1160], "tip": [1068, 1040]},
+    "middle": {"box": [880, 905, 1000, 1050], "tip": [990, 918], "points": [[935, 985], [962, 945], [978, 928], [905, 1015], [974, 975], [982, 952]]},
+    "ring":   {"box": [725, 930, 895, 1045],  "tip": [885, 938]},
+    "pinky":  {"box": [490, 995, 635, 1110],  "tip": [628, 1005]}
+  }
+}

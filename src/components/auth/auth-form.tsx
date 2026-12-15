@@ -8,13 +8,7 @@ import { signIn, signUp, type AuthActionState } from "@/app/auth/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { TURNSTILE_ENABLED, TurnstileField } from "@/components/auth/turnstile-field";
 import { FULL_NAME_MAX, PASSWORD_MIN_LENGTH, PASSWORD_RULE_TEXT } from "@/lib/security-limits";
 
@@ -53,18 +47,8 @@ export function AuthForm({ mode }: AuthFormProps) {
   }, [state, router]);
 
   return (
-    <Card className="border-accent/30 mx-auto w-full max-w-md shadow-sm">
-      <CardHeader>
-        <CardTitle className="text-primary">
-          {mode === "login" ? "Welcome back" : "Create an account"}
-        </CardTitle>
-        <CardDescription>
-          {mode === "login"
-            ? "Sign in to view the calendar and book appointments."
-            : "Anyone can register to reserve open time slots."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Card className="auth-card w-full py-7">
+      <CardContent className="px-6 sm:px-7">
         <form action={formAction} className="flex flex-col gap-4">
           {mode === "signup" && (
             <div className="space-y-2">
@@ -100,7 +84,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               {mode === "login" && (
                 <Link
                   href="/auth/forgot-password"
-                  className="text-xs text-primary hover:underline"
+                  className="-my-2 inline-flex min-h-11 items-center text-xs text-primary hover:underline"
                 >
                   Forgot password?
                 </Link>
@@ -133,7 +117,11 @@ export function AuthForm({ mode }: AuthFormProps) {
               {state.message}
             </p>
           )}
-          <Button type="submit" disabled={pending || !captchaReady} className="w-full">
+          <Button
+            type="submit"
+            disabled={pending || !captchaReady}
+            className="min-h-12 w-full rounded-full text-base"
+          >
             {pending
               ? "Please wait…"
               : mode === "login"
@@ -141,18 +129,18 @@ export function AuthForm({ mode }: AuthFormProps) {
                 : "Sign up"}
           </Button>
         </form>
-        <p className="text-muted-foreground mt-4 text-center text-sm">
+        <p className="text-muted-foreground mt-3 text-center text-sm">
           {mode === "login" ? (
             <>
               No account?{" "}
-              <Link href="/auth/signup" className="text-primary hover:underline">
+              <Link href="/auth/signup" className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
                 Sign up
               </Link>
             </>
           ) : (
             <>
               Already have an account?{" "}
-              <Link href="/auth/login" className="text-primary hover:underline">
+              <Link href="/auth/login" className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
                 Sign in
               </Link>
             </>

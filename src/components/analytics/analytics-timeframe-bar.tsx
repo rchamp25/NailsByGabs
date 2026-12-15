@@ -18,7 +18,7 @@ export function AnalyticsTimeframeBar({ active }: AnalyticsTimeframeBarProps) {
   const searchParams = useSearchParams();
 
   return (
-    <div className="rounded-xl border border-accent/20 bg-background/75 p-1.5 shadow-sm backdrop-blur-sm">
+    <div className="rounded-2xl border border-border bg-card p-1.5 shadow-xs">
       <div
         className="relative grid gap-1"
         style={{
@@ -51,7 +51,7 @@ export function AnalyticsTimeframeBar({ active }: AnalyticsTimeframeBarProps) {
               href={href}
               scroll={false}
               className={cn(
-                "relative z-10 rounded-lg px-2 py-2.5 text-center text-xs font-medium transition-colors duration-300 ease-luxury sm:px-3 sm:text-sm",
+                "relative z-10 flex min-h-11 items-center justify-center rounded-lg px-2 py-2.5 text-center text-xs font-medium transition-colors duration-300 ease-luxury sm:px-3 sm:text-sm",
                 isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
               )}
             >

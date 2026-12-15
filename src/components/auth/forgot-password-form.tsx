@@ -9,13 +9,7 @@ import {
 } from "@/app/auth/actions";
 import { TURNSTILE_ENABLED, TurnstileField } from "@/components/auth/turnstile-field";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -27,18 +21,11 @@ export function ForgotPasswordForm() {
   >(requestPasswordReset, null);
 
   return (
-    <Card className="border-accent/30 w-full shadow-sm">
-      <CardHeader>
-        <CardTitle className="text-primary">Forgot password?</CardTitle>
-        <CardDescription>
-          Enter the email you used to sign up. We&apos;ll send a link to choose a
-          new password.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Card className="auth-card w-full py-7">
+      <CardContent className="px-6 sm:px-7">
         <form action={formAction} className="flex flex-col gap-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">Your sign-up email</Label>
             <Input
               id="email"
               name="email"
@@ -64,13 +51,17 @@ export function ForgotPasswordForm() {
               {state.message}
             </p>
           )}
-          <Button type="submit" disabled={pending || !captchaReady} className="min-h-11 w-full">
+          <Button
+            type="submit"
+            disabled={pending || !captchaReady}
+            className="min-h-12 w-full rounded-full text-base"
+          >
             {pending ? "Sending…" : "Send reset link"}
           </Button>
         </form>
-        <p className="text-muted-foreground mt-4 text-center text-sm">
+        <p className="text-muted-foreground mt-3 text-center text-sm">
           Remember your password?{" "}
-          <Link href="/auth/login" className="text-primary hover:underline">
+          <Link href="/auth/login" className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
             Sign in
           </Link>
         </p>

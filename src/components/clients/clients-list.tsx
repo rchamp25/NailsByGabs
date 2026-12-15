@@ -127,7 +127,7 @@ function ClientLoyaltyForm({ client }: { client: OwnerClientRow }) {
 
 function ClientRow({ client }: { client: OwnerClientRow }) {
   return (
-    <li className="border-border/60 rounded-xl border bg-background/70 p-4 shadow-xs">
+    <li className="rounded-2xl border border-border bg-card p-5 shadow-xs">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-2">
           <p className="font-medium text-foreground">{client.fullName}</p>
@@ -189,7 +189,7 @@ export function ClientsList({ clients }: ClientsListProps) {
   }
 
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-4">
       {clients.map((client) => (
         <ClientRow key={client.id} client={client} />
       ))}

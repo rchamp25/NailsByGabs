@@ -24,7 +24,9 @@ function sameTags(a: StyleTag[], b: StyleTag[]): boolean {
   return a.length === b.length && a.every((tag) => b.includes(tag));
 }
 
-/** Owner gallery editor: review tags, set titles, pick carousel photos, reorder. */
+/** Owner gallery editor: review tags, set titles, pick featured photos, reorder.
+ * The home-page carousel is gone; "featured" photos now fill Home's Featured
+ * work grid and the Book page photos (first in gallery order lead). */
 export function PhotoManager({ photos, tableReady }: PhotoManagerProps) {
   const [order, setOrder] = useState(() => photos.map((photo) => photo.fileName));
   const [filter, setFilter] = useState<Filter>(() =>
@@ -67,7 +69,7 @@ export function PhotoManager({ photos, tableReady }: PhotoManagerProps) {
   const filters: { id: Filter; label: string }[] = [
     { id: "review", label: `Needs review (${counts.review})` },
     { id: "all", label: `All photos (${counts.all})` },
-    { id: "carousel", label: `In carousel (${counts.carousel})` },
+    { id: "carousel", label: `Featured (${counts.carousel})` },
   ];
 
   return (
@@ -86,7 +88,7 @@ export function PhotoManager({ photos, tableReady }: PhotoManagerProps) {
             type="button"
             size="sm"
             variant={filter === id ? "default" : "outline"}
-            className="rounded-full"
+            className="min-h-11 rounded-full sm:min-h-9"
             aria-pressed={filter === id}
             onClick={() => setFilter(id)}
           >
@@ -232,7 +234,7 @@ function PhotoCard({
                     aria-pressed={selected}
                     onClick={() => toggleTag(tag)}
                     className={cn(
-                      "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                      "min-h-9 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                       selected
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border text-muted-foreground hover:text-foreground"
@@ -253,7 +255,7 @@ function PhotoCard({
               onChange={(event) => setFeatured(event.target.checked)}
               className="size-4 accent-[var(--primary)]"
             />
-            Show in the moving carousel
+            Feature on Home and Book (still shows in the gallery)
           </label>
 
           {canReorder && (
@@ -263,6 +265,7 @@ function PhotoCard({
                 type="button"
                 variant="outline"
                 size="icon"
+                className="size-11 sm:size-9"
                 aria-label="Move to top"
                 disabled={orderPending || position === 1}
                 onClick={() => onMove("top")}
@@ -273,6 +276,7 @@ function PhotoCard({
                 type="button"
                 variant="outline"
                 size="icon"
+                className="size-11 sm:size-9"
                 aria-label="Move up"
                 disabled={orderPending || position === 1}
                 onClick={() => onMove("up")}
@@ -283,6 +287,7 @@ function PhotoCard({
                 type="button"
                 variant="outline"
                 size="icon"
+                className="size-11 sm:size-9"
                 aria-label="Move down"
                 disabled={orderPending || position === total}
                 onClick={() => onMove("down")}

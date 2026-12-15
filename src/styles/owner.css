@@ -1,0 +1,68 @@
+.own-head-band {
+  --band-pad: clamp(2.25rem, 5vw, 3.75rem);
+}
+
+/* Title-only head bands repeat the phone header's title, so phones skip them
+   (owner request, 2026-12-15). Loyalty's head band greets the client, so it
+   stays. */
+@media (max-width: 767px) {
+  .band.own-head-title {
+    display: none;
+  }
+}
+
+.own-body-band {
+  --band-pad: clamp(2rem, 4.5vw, 3.5rem);
+}
+
+.own-head-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-dark);
+  background: color-mix(in oklab, var(--band-dark-surface) 82%, transparent);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--accent-on-dark);
+}
+
+/* The member's own (light) head band. */
+.band-light .own-head-badge {
+  border-color: var(--hairline-light);
+  background: var(--card);
+  color: var(--accent-on-light);
+}
+
+.own-loyalty-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(2rem, 4vw, 3.5rem);
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .own-loyalty-layout {
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+.own-loyalty-perks {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 720px) {
+  .own-loyalty-perks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .own-loyalty-perks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
