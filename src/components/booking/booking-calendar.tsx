@@ -84,9 +84,9 @@ export function BookingCalendar({
     setSetCardContainer(document.getElementById("book-set-slot"));
     if (isOwner) return;
 
-    // Mount the sticky bar at the end of the page column so it sticks to the
-    // app scroll region above the mobile nav.
-    setBookingBarContainer(calendarRef.current?.closest(".page-gradient") ?? null);
+    // The phone "Book next" bar goes in the layout's non-scrolling layer above
+    // the bottom nav, so it stays put on screen (see #mobile-float-slot).
+    setBookingBarContainer(document.getElementById("mobile-float-slot"));
   }, [isOwner]);
 
   const [pending, startTransition] = useTransition();
@@ -964,7 +964,7 @@ export function BookingCalendar({
       </Dialog>
 
       {nextOpenSlot && bookingBarContainer && createPortal(
-        <div className="pointer-events-none sticky bottom-3 z-30 mt-auto flex justify-center px-(--band-gutter) md:hidden">
+        <div className="book-next-float flex justify-center px-(--band-gutter) md:hidden">
           <Button
             className="pointer-events-auto w-full rounded-full shadow-lg shadow-primary/15"
             onClick={() => {

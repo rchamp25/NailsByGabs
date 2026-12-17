@@ -181,7 +181,7 @@ export default async function BookPage({
   return (
     <>
       <SiteHeader title="Book Appointment" />
-      {/* BookingCalendar portals its sticky "Book next" bar into .page-gradient. */}
+      {/* On phones BookingCalendar portals its "Book next" bar into #mobile-float-slot (layout). */}
       <div className="page-gradient flex flex-1 flex-col">
         {/* Clients get a white title band (no green under the green header);
             the owner's calendar keeps its dark one for now. */}

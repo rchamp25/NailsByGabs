@@ -1221,6 +1221,13 @@ main:has(.book-cta-float) .site-footer {
   padding-bottom: calc(var(--band-pad) + 3.5rem);
 }
 
+/* Same for the booking page's phone "Book next available spot" bar. */
+@media (max-width: 767px) {
+  body:has(.book-next-float) .site-footer {
+    padding-bottom: calc(var(--band-pad) + 3.5rem);
+  }
+}
+
 .site-footer-wordmark {
   font-family: var(--font-cormorant), Georgia, serif;
   font-size: clamp(2.4rem, 5vw, 3.6rem);

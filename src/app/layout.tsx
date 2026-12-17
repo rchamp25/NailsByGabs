@@ -113,16 +113,22 @@ export default async function RootLayout({
             <DesktopNav isOwner={isOwner} isSignedIn={!!user} showLoyalty={showLoyalty} />
             {isHalloween && <HalloweenPumpkins />}
             {isThanksgiving && <ThanksgivingScene />}
+            {/* Phones: holds the scroll region plus #mobile-float-slot, a layer
+                pinned just above the bottom nav that doesn't scroll. Floating
+                buttons live there so they stay put on screen instead of parking
+                mid-page or bouncing with the page. Desktop: display: contents. */}
+            <div className="relative flex min-h-0 flex-1 flex-col md:contents">
             <main
               id="main-content"
               tabIndex={-1}
-              className="app-scroll-region flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none md:overflow-visible"
+              className="app-scroll-region flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none max-md:relative max-md:z-[1] md:overflow-visible"
             >
-              {/* The footer and Book button sit inside PageMotion's wrapper so
-                  that sticky elements in the page (the phone header) and the
-                  Book button share one containing block that spans the whole
-                  scroll, footer included. The Book button must come last, or it
-                  parks on the footer's top edge (see BookCtaBar). */}
+              {/* The footer and desktop Book button sit inside PageMotion's
+                  wrapper so that sticky elements in the page (the phone header)
+                  and the Book button share one containing block that spans the
+                  whole scroll, footer included. The Book button must come last,
+                  or it parks on the footer's top edge (see BookCtaBar). The
+                  phone Book button is in #mobile-float-slot below. */}
               <PageMotion
                 after={
                   <>
@@ -134,6 +140,13 @@ export default async function RootLayout({
                 {children}
               </PageMotion>
             </main>
+            <div
+              id="mobile-float-slot"
+              className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex flex-col gap-2 md:hidden"
+            >
+              <GlobalBookCta isOwner={isOwner} mobile />
+            </div>
+            </div>
             {isHalloween && <HalloweenFog />}
             <MobileBottomNav isOwner={isOwner} showLoyalty={showLoyalty} />
           </div>

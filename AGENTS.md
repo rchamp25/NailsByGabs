@@ -288,6 +288,24 @@ Open items and owner decisions: see `SECURITY_NOTES.private.md` (git-ignored).
 
 <!-- Newest entries first. Use the template in §1.6. -->
 
+### [Claude 3] — 2026-12-16 22:25 EST — Phone Book buttons pinned to the screen
+
+**Commits:** uncommitted
+**Files touched:** `src/app/layout.tsx`, `src/components/book-cta-bar.tsx`, `src/components/site/global-book-cta.tsx`, `src/components/booking/booking-calendar.tsx`, `src/app/book/page.tsx` (comment), `src/app/globals.css`
+
+**Technical explanation**
+- Bug: on phones, the booking page's "Book next available spot" button was sticky inside `.page-gradient`, so it parked above the footer instead of staying on screen. Both floating Book buttons were also inside the scroll region, so they rode along when the page bounced past its end.
+- Fix: `main` is now wrapped in a relative column that also holds `#mobile-float-slot`. That layer is absolute, sits just above the bottom nav, doesn't scroll, and is `md:hidden`. On desktop the wrapper is `display: contents`.
+  - The phone "Book appointment" button renders there (`GlobalBookCta mobile` → `BookCtaFloat`).
+  - BookingCalendar portals its bar there.
+  - The desktop button is still the sticky `BookCtaBar`, now `hidden md:flex`.
+- The footer gets bottom room for the booking bar on phones (`body:has(.book-next-float)`).
+- On phones, `main` keeps `relative z-[1]` (it used to get this from `.mobile-ambient-bg > *`), so the slot's z-30 sits above the page.
+
+**Verification:** tsc, lint, vitest 74/74.
+- Playwright at 390×844, signed in as the test client, on /book and /: each button stays at the same position (top 723 / 719) with the page at the top, middle and bottom, and the footer's last row is visible above it.
+- Desktop at 1440: the button stays at the same spot and the phone slot is hidden.
+
 ### [Claude 3] — 2026-12-15 14:15 EST — 19 new year-round spinner sets from Gabs's photos; Christmas sets refinished; Gemini run paused
 
 **Commits:** uncommitted
